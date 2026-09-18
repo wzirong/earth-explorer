@@ -34,7 +34,7 @@
 <body>
 <div id="container"></div>
 <div id="info">🌌 银河系 · 3D</div>
-<div id="hint">🖱 左键拖动: 平移 · 右键拖动: 旋转 · 滚轮: 缩放</div>
+<div id="hint">🖱 左键拖动: 平移 · 右键横向拖动: 旋转（形态锁定）· 滚轮: 缩放</div>
 <div id="focus-hint"></div>
 <div id="speed-ctrl">
   <span>⏱ 时间流速</span>
@@ -85,11 +85,16 @@ container.appendChild(renderer.domElement);
 
 // ── 单位: 1 unit = 1000 光年 ──
 const GALAXY_R = 50;  // 盘半径 5 万光年
-const galaxyGroup = new THREE.Group();   // 原点 = 银心
-scene.add(galaxyGroup);
-// 调整初始朝向: 让盘面看到美丽角度
-galaxyGroup.rotation.x = 0.42;
-galaxyGroup.rotation.y = 0.8;
+// 固定观察倾角的外层框架，与只负责盘内旋转的内层分开。
+// 这样旋转时只会改变旋臂的方位，不会把银河盘翻到侧面/背面，
+// 因此不会再在几种视觉形态之间跳变。
+const galaxyFrame = new THREE.Group();
+scene.add(galaxyFrame);
+galaxyFrame.rotation.x = 0.42;
+galaxyFrame.rotation.y = 0.8;
+
+const galaxyGroup = new THREE.Group();   // 原点 = 银心，仅绕银盘法线旋转
+galaxyFrame.add(galaxyGroup);
 
 function rand(a, b) { return a + Math.random() * (b - a); }
 
@@ -202,10 +207,11 @@ makeMarker(sunPos, 0xfff4e0, 1.1, {
   rows: ['G 型主序星', '位于猎户支臂', '距银心 26,000 光年', '绕银心 2.25 亿年一圈 (银河年)']
 });
 
-// ── 交互: 左键旋转 / 右键平移 / 滚轮缩放 ──
+// ── 交互: 左键平移 / 右键盘内旋转 / 滚轮缩放 ──
 let action = null, prevX = 0, prevY = 0;
 const panTarget = new THREE.Vector3(0, 0, 0);   // 注视点(可平移)
-let rotY = 0.8, rotX = 0.42;                    // 绕盘面的轨道角
+const viewAzimuth = 0.8;                         // 锁定为截图中的观察方向
+const viewElevation = 0.42;                      // 锁定为截图中的盘面倾角
 let viewDist = 160;
 
 container.addEventListener('contextmenu', e => e.preventDefault());
@@ -219,8 +225,8 @@ window.addEventListener('mousemove', e => {
   if (!action) return;
   const dx = e.clientX - prevX, dy = e.clientY - prevY;
   if (action === 'rotate') {
-    rotY += dx * 0.005;
-    rotX = Math.max(-1.45, Math.min(1.45, rotX + dy * 0.005));
+    // 只绕银盘法线旋转，不改变相机倾角，保持银河轮廓不变。
+    galaxyGroup.rotation.y -= dx * 0.005;
   } else {  // 平移注视点
     const s = viewDist * 0.0015;
     // 相机右手方向与上方向的世界平移
@@ -287,11 +293,11 @@ function animate() {
     galaxyGroup.rotation.y -= (delta * simSpeed / GALACTIC_YEAR) * Math.PI * 2;
   }
 
-  // 相机轨道定位
+  // 相机方向固定，只跟随平移和缩放。
   camera.position.set(
-    panTarget.x + viewDist * Math.sin(rotY) * Math.cos(rotX),
-    panTarget.y + viewDist * Math.sin(rotX),
-    panTarget.z + viewDist * Math.cos(rotY) * Math.cos(rotX)
+    panTarget.x + viewDist * Math.sin(viewAzimuth) * Math.cos(viewElevation),
+    panTarget.y + viewDist * Math.sin(viewElevation),
+    panTarget.z + viewDist * Math.cos(viewAzimuth) * Math.cos(viewElevation)
   );
   camera.lookAt(panTarget);
 
