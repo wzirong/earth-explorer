@@ -3,7 +3,7 @@
 
 const LONG_SIDE_HALF_FOV = Math.PI / 6; // Cesium 默认视角 60°, 算在画面较长的一边
 export const GLOBE_FILL = 0.74;         // 全景时地球占较窄视野的比例
-export const EARTH_HEIGHT = { min: 2e4, max: 6e7 }; // 地球视图里镜头离地面的范围, 米
+export const EARTH_HEIGHT = { min: 2500, max: 6e7 }; // 地球视图里镜头离地面的范围, 米
 
 /** Cesium 相机竖直方向的半视角 */
 export const cesiumHalfFov = (aspect) => (aspect > 1 ? Math.atan(Math.tan(LONG_SIDE_HALF_FOV) / aspect) : LONG_SIDE_HALF_FOV);

@@ -1,4 +1,4 @@
-// 城市资料卡的内容
+// 城市和风景的资料卡写什么
 import { formatCount } from './scales.js';
 import { sunAltitude } from './earth.js';
 import { costFor } from './city-costs.js';
@@ -29,3 +29,10 @@ export function cityCard(city, costs) {
     links: [...referenceLinks(city.zh), ...(cost ? [['citycost.cn', 'https://citycost.cn']] : [])],
   };
 }
+
+const TOUCH = matchMedia('(pointer: coarse)').matches;
+export const placeCard = (place) => ({
+  title: place.name, subtitle: `${place.kind} · ${place.en}`, text: place.text, facts: [...place.facts, ['此刻', daylight({ lat: place.at[0], lon: place.at[1] })]],
+  note: TOUCH ? '两根手指一起上下推，可以改变俯仰。山的高矮是真实比例。' : '按住右键拖动，可以转着看。山的高矮是真实比例。',
+  links: referenceLinks(place.wiki, place.name, place.wikiLanguage),
+});

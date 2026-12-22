@@ -1,6 +1,7 @@
 // 导览: 从地球一路飞到可观测宇宙。任何点击、滚动、按键都会停下
 const STOPS = [
   { scale: 'earth', text: '从这里出发。亮着的是城市灯火，照着的是此刻真实的阳光。' },
+  { scale: 'earth', focus: 'everest', text: '先飞低一点。山的高矮、冰川的走向，都是卫星量出来的。' },
   { scale: 'solar', text: '每颗行星都在它此刻真实的位置上。地球是从里往外数第三个点。' },
   { scale: 'solar', focus: 'saturn' },
   { scale: 'galaxy', focus: 'sun' },

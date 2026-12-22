@@ -5,14 +5,18 @@ import { coarsen } from './outline.js';
 import { EARTH_HEIGHT, apparentSize, homeDistance } from './globe-handover.js';
 import { dayBefore, dayText, layerById, resolveDay, tileUrl } from './gibs.js';
 import { cityWeight } from './search.js';
+import { PLACES, placeById } from './places.js';
 import { loadStars, starColour, starLook } from './stars.js';
 import { SpanGesture } from './span-gesture.js';
+import { createHillshade, createTerrain } from './terrain.js';
 
 const { Cesium } = window;
 const HOME = { lat: 25, lon: 105 };
 const { min: MIN_HEIGHT, max: MAX_HEIGHT } = EARTH_HEIGHT;
 const EARTH_RADIUS = 6.371e6;
 const SILENT_MS = 15000; // 这么久一张卫星瓦片都没等到, 就当作连不上
+// 拉近以后换上的影像: 哨兵二号卫星 2016 年的去云合成, 一格 10 米, 比蓝色弹珠细 50 倍 (CC BY 4.0, 用了要在画面上署名)
+const CLOSE_UP = 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg';
 
 const colour = (css, alpha = 1) => Cesium.Color.fromCssColorString(css).withAlpha(alpha);
 
@@ -34,6 +38,7 @@ const inRegion = (city, region) => region.id === 'all' || city.continent === reg
 export function createEarth(container, on) {
   const widget = new Cesium.CesiumWidget(container, {
     baseLayer: false,
+    terrainProvider: createTerrain(),
     skyBox: false, // 换成下面按星表画的真实星空
     skyAtmosphere: new Cesium.SkyAtmosphere(),
     creditContainer: document.createElement('div'), // 影像来源写在状态栏里
@@ -49,6 +54,8 @@ export function createEarth(container, on) {
   scene.sun = new Cesium.Sun();
   globe.baseColor = colour('#16324a');
   globe.showGroundAtmosphere = true;
+  const hillshade = createHillshade();
+  globe.material = hillshade;
 
   const controls = scene.screenSpaceCameraController;
   controls.minimumZoomDistance = MIN_HEIGHT;
@@ -71,6 +78,8 @@ export function createEarth(container, on) {
   let layer = layerById('blueMarble');
   let satellite = []; // 当前图层在底图之上叠的瓦片层
   let nightLights = null;
+  let closeUp = null;     // 拉近以后的细影像
+  let closeUpSeen = false; // 它真的下载到了, 状态栏才署它的名
   let request = 0;
 
   const isLit = () => options.lighting && !layer.overlay && layer.id !== 'blackMarble';
@@ -106,7 +115,8 @@ export function createEarth(container, on) {
   function showLayer(def, day, token, retries) {
     for (const old of satellite) imageryLayers.remove(old);
     satellite = [];
-    nightLights = null;
+    nightLights = closeUp = null;
+    closeUpSeen = false;
     globe.enableLighting = isLit();
     base.show = def.id !== 'none';
     // 数据图层下面的底图压暗去色, 色标才读得准
@@ -118,6 +128,14 @@ export function createEarth(container, on) {
         if (outcome === 'missing' && !def.day && retries) showLayer(def, dayBefore(day), token, retries - 1);
         else on.layer({ def, lit: isLit(), state: outcome === 'ready' ? 'ready' : 'failed', day: dayText(def, day) });
       });
+      if (def.id === 'blueMarble') {
+        const provider = new Cesium.UrlTemplateImageryProvider({ url: CLOSE_UP, maximumLevel: 14 });
+        const load = provider.requestImage.bind(provider);
+        provider.requestImage = (...args) => { const tile = load(...args); tile?.then(() => { closeUpSeen = true; }, () => {}); return tile; };
+        closeUp = imageryLayers.addImageryProvider(provider);
+        Object.assign(closeUp, { show: false, brightness: 1, gamma: 1.08, saturation: 0.92 }); // 调到与蓝色弹珠的颜色接得上
+        satellite.push(closeUp);
+      }
       // 夜晚那一半换成城市灯火
       if (isLit()) {
         const night = layerById('blackMarble');
@@ -142,10 +160,39 @@ export function createEarth(container, on) {
   const NEAR = 1.2e6, FAR = 4e6;
   globe.lightingFadeOutDistance = EARTH_RADIUS + NEAR;
   globe.lightingFadeInDistance = EARTH_RADIUS + FAR;
-  function fadeNight() {
-    if (!nightLights) return;
-    const t = (camera.positionCartographic.height - NEAR) / (FAR - NEAR);
-    nightLights.nightAlpha = Math.max(0, Math.min(1, t));
+  const between = (value, low, high) => Math.max(0, Math.min(1, (value - low) / (high - low)));
+  let stars = null;
+
+  /** 每画一帧前: 按镜头高低换装。高处是真实的昼夜, 低处是处处明亮的白天 */
+  function dressFor(height) {
+    if (nightLights) {
+      nightLights.nightAlpha = between(height, NEAR, FAR);
+      nightLights.show = nightLights.nightAlpha > 0;
+    }
+    if (closeUp) {
+      closeUp.alpha = 1 - between(height, 5e5, 1.4e6);
+      closeUp.show = closeUp.alpha > 0.01;
+    }
+    globe.dynamicAtmosphereLighting = height > 4e5; // 低空的天永远是蓝的
+    globe.depthTestAgainstTerrain = height < 1.2e5; // 低空时山会挡住后面的东西
+    if (stars) stars.show = height > 1.2e5;
+    shadeHills(height);
+  }
+
+  // 哨兵二号总在当地上午十点半左右拍照: 光从东南边 (南半球从东北边) 照过来, 补的阴影要顺着它
+  const frame = new Cesium.Matrix4(), ray = new Cesium.Cartesian3();
+  function shadeHills(height) {
+    const { uniforms } = hillshade;
+    uniforms.strength = 0.85 * (1 - between(height, 9e4, 3e5));
+    if (!uniforms.strength) return;
+    const { Cartesian3, Matrix4, Transforms } = Cesium;
+    Transforms.eastNorthUpToFixedFrame(camera.positionWC, undefined, frame);
+    const point = (east, northward, upward, result) => {
+      Matrix4.multiplyByPointAsVector(frame, Cartesian3.fromElements(east, northward, upward, ray), ray);
+      return Cartesian3.normalize(Matrix4.multiplyByPointAsVector(camera.viewMatrix, ray, result), result);
+    };
+    point(0.6, camera.positionCartographic.latitude > 0 ? -0.6 : 0.6, 0.85, uniforms.light);
+    point(0, 0, 1, uniforms.up);
   }
 
   // ── 边界、晨昏线、时区 ──────────────────────────────────
@@ -202,7 +249,8 @@ export function createEarth(container, on) {
     const level = DETAIL.findIndex(({ below }) => height < below);
     for (const set of Object.values(lines)) {
       if (set.batches[level].outline.ready) set.drawn = level;
-      set.batches.forEach(({ outline, specks }, i) => { outline.show = set.on && (i === level || i === set.drawn); specks.show = set.on && i === level; });
+      const on = set.on && height > 6e4; // 再低就是斜着看风景了, 贴着海平面的线会悬在半山腰
+      set.batches.forEach(({ outline, specks }, i) => { outline.show = on && (i === level || i === set.drawn); specks.show = on && i === level; });
       if (set.on && set.drawn !== level) scene.requestRender();
     }
   }
@@ -256,12 +304,17 @@ export function createEarth(container, on) {
       const turn = Cesium.Transforms.computeTemeToPseudoFixedMatrix(widget.clock.currentTime);
       sky.modelMatrix = Cesium.Matrix4.fromRotationTranslation(turn, camera.positionWC, sky.modelMatrix);
     });
+    stars = sky;
     scene.requestRender();
   }
 
   // ── 城市 ────────────────────────────────────────────────
   const points = scene.primitives.add(new Cesium.PointPrimitiveCollection());
   const labels = new LabelLayer(container);
+  const sights = PLACES.map((place) => {
+    const [lat, lon, ground] = place.at, position = Cesium.Cartesian3.fromDegrees(lon, lat, ground);
+    return { ...place, position, label: { id: `place-${place.id}`, text: place.name, kind: 'place', priority: 7.2 }, point: points.add({ id: place, position, pixelSize: 5, color: colour('#a5e8b0', 0.95), outlineColor: colour('#0a1a0e', 0.6), outlineWidth: 1, distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 9e6) }) };
+  });
   const cityById = new Map();
   let cities = [];
   let region = REGIONS[0];
@@ -304,8 +357,9 @@ export function createEarth(container, on) {
     region = REGIONS.find((item) => item.id === id) || REGIONS[0];
     let count = 0;
     for (const city of cities) {
-      city.point.show = inRegion(city, region);
-      count += city.point.show;
+      const chosen = inRegion(city, region);
+      city.point.show = chosen && !low;
+      count += chosen;
     }
     scene.requestRender();
     return count;
@@ -317,11 +371,36 @@ export function createEarth(container, on) {
   });
   const sunLabel = { id: 'subsolar', text: '☀ 太阳直射点', kind: 'sun', priority: 20 };
 
+  /** 飞低了以后, 城市的点要落在真实的地面上, 不然高原上的城市会埋进山里 */
+  const LOW = 6e4;
+  let low = false;
+  /** 低空看风景时, 城市和风景的圆点都收起来: 斜着看过去, 远处的点会全堆在天边 */
+  function goLow(value) {
+    low = value;
+    for (const city of cities) city.point.show = !low && inRegion(city, region);
+    for (const { point } of sights) point.show = !low;
+  }
+
+  const spot = new Cesium.Cartographic();
+  function settleCities({ latitude, longitude, height }) {
+    const reach = (height / 1000 + 60) / 111; // 看得见的范围, 度
+    const lat = Cesium.Math.toDegrees(latitude), lon = Cesium.Math.toDegrees(longitude);
+    for (const city of cities) {
+      if (Math.abs(city.lat - lat) > reach || Math.abs(wrapDegrees(city.lon - lon)) * Math.cos(latitude) > reach) continue;
+      const ground = globe.getHeight(Cesium.Cartographic.fromDegrees(city.lon, city.lat, 0, spot));
+      if (ground === undefined || Math.abs(ground - (city.ground ?? -999)) < 15) continue;
+      city.ground = ground;
+      city.position = city.point.position = Cesium.Cartesian3.fromDegrees(city.lon, city.lat, ground + 40);
+    }
+  }
+
   const scratch = new Cesium.Cartesian2();
   function layoutLabels() {
     const occluder = new Cesium.EllipsoidalOccluder(Cesium.Ellipsoid.WGS84, camera.positionWC);
     const place = camera.positionCartographic;
     const height = place.height;
+    if (height < 3e5) settleCities(place);
+    if (height < LOW !== low) goLow(height < LOW);
     const out = [];
     const push = (item, position, gap) => {
       if (!occluder.isPointVisible(position)) return;
@@ -330,7 +409,10 @@ export function createEarth(container, on) {
     };
     // 越近显示越多: 远看只有大城市, 拉近后小城市也有名字
     const threshold = 10 * Math.min(0.97, 0.62 + 0.115 * Math.log10(Math.max(height, 1e5) / 1e5));
-    for (const city of cities) if (city.point.show && city.label.priority > threshold && height < visibleFrom(city.pop)) push(city.label, city.position, city.size / 2 + 4);
+    const reach = low ? 7e4 : Infinity; // 低空只留跟前的名字, 不然远处的全挤在天边
+    const close = (position) => reach === Infinity || Cesium.Cartesian3.distance(position, camera.positionWC) < reach;
+    for (const city of cities) if ((low ? close(city.position) : city.point.show) && inRegion(city, region) && city.label.priority > threshold && height < visibleFrom(city.pop)) push(city.label, city.position, city.size / 2 + 4);
+    if (height < 9e6) for (const { label, position } of sights) if (close(position)) push(label, position, low ? 0 : 7);
     if (options.timezones) {
       const lat = Math.max(-60, Math.min(60, Cesium.Math.toDegrees(place.latitude)));
       for (const { hours, item } of zoneLabels) push(item, Cesium.Cartesian3.fromDegrees(hours * 15, lat, 0), 0);
@@ -368,7 +450,7 @@ export function createEarth(container, on) {
     const { latitude, longitude, height } = camera.positionCartographic;
     on.move({
       lat: Cesium.Math.toDegrees(latitude), lon: Cesium.Math.toDegrees(longitude), height,
-      fov: 2 * height * Math.tan(halfWidth()),
+      fov: 2 * height * Math.tan(halfWidth()), close: Boolean(closeUp) && closeUpSeen && closeUp.alpha > 0.5,
     });
   }
 
@@ -409,7 +491,7 @@ export function createEarth(container, on) {
     let distance = (aim ? Cartesian3.distance(from, aim) : height) * (1 - scale);
     const next = Cartesian3.add(from, Cartesian3.multiplyByScalar(ahead, distance, new Cartesian3()), new Cartesian3());
     const arrived = WGS84.cartesianToCartographic(next).height;
-    const limit = scale < 1 ? MIN_HEIGHT : MAX_HEIGHT;
+    const limit = scale < 1 ? MIN_HEIGHT + (globe.getHeight(camera.positionCartographic) ?? 0) : MAX_HEIGHT;
     if (scale < 1 ? arrived < limit : arrived > limit) { distance *= Math.max(0, (height - limit) / (height - arrived)); toGo = 0; }
     camera.move(ahead, distance);
   }
@@ -419,7 +501,7 @@ export function createEarth(container, on) {
     atLimit: (direction) => direction > 0 && camera.positionCartographic.height >= MAX_HEIGHT * 0.97, onExit: on.exit,
   });
 
-  scene.preRender.addEventListener(() => { fadeNight(); pickDetail(); layoutLabels(); });
+  scene.preRender.addEventListener(() => { dressFor(camera.positionCartographic.height); pickDetail(); layoutLabels(); });
   scene.postRender.addEventListener(() => {
     report();
     if (pointedFrom && !camera.positionWC.equalsEpsilon(pointedFrom, 0, 1)) unpoint();
@@ -430,10 +512,11 @@ export function createEarth(container, on) {
   // ── 点击与悬停 ──────────────────────────────────────────
   const handler = new Cesium.ScreenSpaceEventHandler(scene.canvas);
   const cityAt = (position, reach) => {
-    const labelled = cityById.get(labels.hit(position.x, position.y));
+    const name = labels.hit(position.x, position.y);
+    const labelled = cityById.get(name) || placeById(name?.replace('place-', ''));
     if (labelled) return labelled;
     const id = scene.pick(position, reach, reach)?.id;
-    return id?.zh ? id : null;
+    return id?.zh || id?.at ? id : null;
   };
   const coarse = matchMedia('(pointer: coarse)').matches;
   handler.setInputAction(({ position }) => {
@@ -459,7 +542,7 @@ export function createEarth(container, on) {
       const city = cityAt(at, 9);
       pointedFrom = city ? camera.positionWC.clone() : null;
       scene.canvas.style.cursor = city ? 'pointer' : '';
-      labels.mark('hot', city?.id);
+      labels.mark('hot', city?.at ? `place-${city.id}` : city?.id);
       on.hover(city, at.x, at.y);
     });
   }, Cesium.ScreenSpaceEventType.MOUSE_MOVE);
@@ -485,12 +568,27 @@ export function createEarth(container, on) {
     get layer() { return layer; },
     get cities() { return cities; },
     get broken() { return broken; },
+    inRegion: (city) => inRegion(city, region),
     set insets(fn) { insets = fn; },
     /** shift: 让城市落在画面中心往上多少 (占半个画面高), 给手机上的资料卡让位 */
     flyToCity(city, shift = 0) {
       const height = 5e5;
       const degrees = (height * Math.tan(camera.frustum.fovy / 2) * shift) / 111320;
       flyTo({ lat: Math.max(-89, city.lat - degrees), lon: city.lon, height }, 2);
+    },
+    /** 斜着飞到一处风景跟前。shift: 同上, 让它落在画面中心往上多少 */
+    flyToPlace({ at: [lat, lon, ground], heading, pitch, range }, shift = 0, seconds = 3.2) {
+      camera.cancelFlight();
+      toGo = 0;
+      const { Cartesian3, Matrix4, Transforms, Math: { toRadians } } = Cesium;
+      const far = range * 1000 * Math.max(1, 1.15 / camera.frustum.aspectRatio); // 竖屏要退远一些
+      const h = toRadians(heading), p = toRadians(pitch);
+      const back = new Cartesian3(-Math.sin(h) * Math.cos(p) * far, -Math.cos(h) * Math.cos(p) * far, Math.sin(p) * far);
+      camera.flyTo({
+        destination: Matrix4.multiplyByPoint(Transforms.eastNorthUpToFixedFrame(Cartesian3.fromDegrees(lon, lat, ground)), back, new Cartesian3()), duration: seconds,
+        orientation: { heading: h, pitch: -p - Math.atan(Math.tan(camera.frustum.fovy / 2) * shift), roll: 0 },
+      });
+      scene.requestRender();
     },
     /** 此刻朝着我们的是哪一面、看上去多大, 交给太阳系视图接着画 */
     globe() {

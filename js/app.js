@@ -6,7 +6,8 @@ import { REGIONS, createEarth } from './earth.js';
 import { SHELL_KEYS, receive, send } from './protocol.js';
 import { catalogSearchEntries, localGroupEntry, localGroupSearchEntry } from './catalog.js';
 import { buildIndex, cityWeight } from './search.js';
-import { cityCard } from './city-card.js';
+import { cityCard, placeCard } from './city-card.js';
+import { PLACES, placeById } from './places.js';
 import { createRuler } from './ruler.js';
 import { createSearchBox } from './search-box.js';
 import { createTour } from './tour.js';
@@ -224,8 +225,8 @@ const pageTitle = document.title;
 
 function focusOn(focus, url = 'push') {
   if (state.scale === 'earth') {
-    const city = findCity(focus);
-    if (city) pickCity(city, url);
+    const place = placeById(focus), city = !place && findCity(focus);
+    if (place) pickPlace(place, url); else if (city) pickCity(city, url);
     return;
   }
   state.focus = focus;
@@ -275,7 +276,10 @@ function describePlace(id, from) {
 // ── 底部快捷按钮 ──────────────────────────────────────────
 function paintTargets() {
   const chips = state.scale === 'earth'
-    ? REGIONS.map((region) => ({ id: region.id, label: region.name, pressed: state.region === region.id, run: () => { goRegion(region.id); } }))
+    ? [
+      ...REGIONS.map((region) => ({ label: region.name, pressed: state.region === region.id && !placeById(state.focus), run: () => { goRegion(region.id); } })),
+      { label: '风景', pressed: Boolean(placeById(state.focus)), run: () => nextPlace() },
+    ]
     : [
       { label: '全景', pressed: !state.focus, run: () => goTo(state.scale) },
       ...(views.get(state.scale)?.targets || []).map(({ id, label }) => ({ label, pressed: state.focus === id, run: () => focusOn(id) })),
@@ -306,7 +310,9 @@ function paintStatus() {
     const { lat, lon, height } = position;
     parts.push(`${Math.abs(lat).toFixed(1)}° ${lat >= 0 ? 'N' : 'S'}  ${Math.abs(lon).toFixed(1)}° ${lon >= 0 ? 'E' : 'W'}`, `高度 ${Number((height / 1000).toPrecision(3)).toLocaleString('zh-CN')} 公里`);
   }
-  if (imagery) parts.push(imagery);
+  if (position?.close && state.layer === 'blueMarble') {
+    parts.push(h('a', { href: 'https://cloudless.eox.at', target: '_blank', rel: 'noopener' }, 'EOxCloudless by EOX IT Services GmbH（含经过处理的 Copernicus Sentinel 2016 数据）'), '地形 AWS Terrain Tiles');
+  } else if (imagery) parts.push(imagery);
   $('#status').replaceChildren(...parts.map((part) => h('span', {}, part)));
 }
 
@@ -337,7 +343,7 @@ function pickCity(city, url = 'push') {
   if (!city) return;
   setOff();
   followButton();
-  if (!city.point.show) setRegion('all'); // 被大洲筛掉的城市, 去看它就不能再筛
+  if (!earth.inRegion(city)) setRegion('all'); // 被大洲筛掉的城市, 去看它就不能再筛
   state.focus = cityKey(city);
   earth.flyToCity(city, NARROW.matches ? 0.45 : 0);
   openCity = city;
@@ -345,6 +351,24 @@ function pickCity(city, url = 'push') {
   openCity = city;
   paintTargets();
   if (url) saveUrl(url);
+}
+
+/** 斜着飞到一处风景跟前 */
+function pickPlace(place, url = 'push') {
+  setOff();
+  followButton();
+  if (earth.layer.id !== 'blueMarble') earth.setLayer('blueMarble'); // 只有它拉近了还清楚
+  state.focus = place.id;
+  earth.flyToPlace(place, NARROW.matches ? 0.45 : 0);
+  openCity = null;
+  showCard({ ...placeCard(place), actions: [{ label: '下一处风景', run: () => nextPlace() }] });
+  paintTargets();
+  if (url) saveUrl(url);
+}
+const stroll = PLACES.map(({ id }) => id).sort(() => Math.random() - 0.5); // 每次来顺序都不一样
+function nextPlace() {
+  const at = stroll.indexOf(state.focus);
+  pickPlace(placeById(stroll[(at + 1) % stroll.length]));
 }
 
 function onLayer({ def, lit, state: status, day }) {
@@ -423,6 +447,7 @@ function searchIndex() {
     ...cities.map((city) => ({
       label: city.zh, hint: city.country, kind: '城市', weight: cityWeight(city.pop), keys: [city.zh, city.en, city.pinyin], also: [city.country], scale: 'earth', focus: cityKey(city),
     })),
+    ...PLACES.map(({ id, name, en, kind, aliases }) => ({ label: name, hint: kind, kind: '风景', weight: 0.9, keys: [name, en, ...aliases], scale: 'earth', focus: id })),
     ...SCALES.map((scale) => ({ label: scale.name, hint: scale.sizeText, kind: '尺度', weight: 1, keys: [scale.name, scale.id], scale: scale.id, focus: null })),
     ...catalogSearchEntries(),
     ...galaxies.map(localGroupEntry).filter((entry) => entry.id !== 'milkyway').map(localGroupSearchEntry),
@@ -508,8 +533,9 @@ async function restore(target, url = 'replace') {
   setOff();
   if (target.layer && layerById(target.layer) && target.layer !== earth.layer.id) earth.setLayer(target.layer);
   setRegion(target.region || 'all');
-  const city = target.focus && findCity(target.focus);
-  if (city) pickCity(city, null);
+  const place = placeById(target.focus), city = !place && target.focus && findCity(target.focus);
+  if (place) pickPlace(place, null);
+  else if (city) pickCity(city, null);
   else if (target.region) goRegion(target.region, undefined, null);
   else {
     closeCard();
@@ -526,12 +552,12 @@ async function boot() {
   if (!window.Cesium) return; // startup.js 已经说明了原因
   try {
     earth = createEarth($('#earth'), {
-      pick: (city) => pickCity(city),
-      hover: (city, x, y) => {
+      pick: (item) => (item.at ? pickPlace(item) : pickCity(item)), // at: 风景
+      hover: (item, x, y) => {
         const box = $('#hover');
-        box.hidden = !city;
-        if (!city) return;
-        box.textContent = `${city.zh} · ${city.country}`;
+        box.hidden = !item;
+        if (!item) return;
+        box.textContent = item.at ? `${item.name} · ${item.kind}` : `${item.zh} · ${item.country}`;
         box.style.left = `${Math.min(x + 14, innerWidth - 160)}px`;
         box.style.top = `${y - 10}px`;
       },

@@ -27,7 +27,7 @@ test('离谱的高度不会把镜头送到天外或地下', () => {
   assert.equal(height('0,0,1e999'), 5e6, '无穷大当作没写');
   assert.equal(height('30,120,-100'), 5e6);
   assert.equal(height('30,120,1e12'), 6e7, '收进地球视图允许的范围');
-  assert.equal(height('30,120,5'), 2e4);
+  assert.equal(height('30,120,5'), 2500);
 });
 
 test('写出去再读回来是同一个画面', () => {

@@ -39,6 +39,8 @@ kbd { font: inherit; padding: 1px 6px; border: 1px solid var(--line); border-rad
 .label.zone { color: #ffcc80; }
 .label.sun { color: var(--lamp); }
 .label.region { color: #a9c7e8; letter-spacing: 0.08em; }
+.label.place { color: #b9ecc4; }
+.label.probe { color: #a6e6b9; }
 
 /* ── 资料卡 ─────────────────────────────────────────────── */
 #card { position: relative; padding: 16px; flex: 0 1 auto; min-height: 120px; }

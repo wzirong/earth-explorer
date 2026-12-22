@@ -308,6 +308,8 @@ run(async () => {
       if (!body.group.visible) continue;
       orient(body);
       const { uniforms } = body.globe;
+      // 地球视图里没有云。从那边穿过来时先不画, 退远一点云才浮出来, 两边就接得上
+      if (body === earth) uniforms.cloudy.value = uniforms.layered.value * smoothstep(away / earthNearest(), 1.03, 1.45);
       inverse.copy(body.group.quaternion).invert();
       uniforms.eye.value.copy(camera.position).sub(body.at).applyQuaternion(inverse).divideScalar(body.size);
       if (body === sun) {

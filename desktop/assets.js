@@ -27,7 +27,7 @@ const CONTENT_TYPES = {
 };
 
 /**
- * 每个页面的安全策略。能连的外网只有三家: NASA GIBS (卫星影像)、citycost.cn (生活成本) 和 NOAA (太阳黑子)。
+ * 每个页面的安全策略。能连的外网只有这几家: NASA GIBS 和 EOX (卫星影像)、AWS 公开数据 (地形)、citycost.cn (生活成本)、NOAA (太阳黑子)。
  * Cesium 自带的代码启动时要把字符串当代码执行, 只给用到它的地球页面开这个口子
  */
 const contentSecurityPolicy = (file) => [
@@ -35,8 +35,8 @@ const contentSecurityPolicy = (file) => [
   `script-src 'self' blob: 'wasm-unsafe-eval'${path.basename(file) === 'index.html' ? " 'unsafe-eval'" : ''}`,
   "worker-src 'self' blob:",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://gibs.earthdata.nasa.gov",
-  "connect-src 'self' data: blob: https://gibs.earthdata.nasa.gov https://citycost.cn https://services.swpc.noaa.gov",
+  "img-src 'self' data: blob: https://gibs.earthdata.nasa.gov https://tiles.maps.eox.at https://elevation-tiles-prod.s3.amazonaws.com",
+  "connect-src 'self' data: blob: https://gibs.earthdata.nasa.gov https://tiles.maps.eox.at https://elevation-tiles-prod.s3.amazonaws.com https://citycost.cn https://services.swpc.noaa.gov",
   "frame-src 'self'",
   "object-src 'none'",
   "base-uri 'none'",

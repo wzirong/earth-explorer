@@ -84,7 +84,7 @@ test('安全策略不许内联脚本, 页面里也确实没有', () => {
 });
 
 test('页面会连的外网地址, 安全策略都放行了', () => {
-  const linked = new Set(['wikipedia.org', 'baike.baidu.com']); // 只是超链接, 由系统浏览器打开
+  const linked = new Set(['wikipedia.org', 'baike.baidu.com', 'cloudless.eox.at']); // 只是超链接, 由系统浏览器打开
   for (const file of sources) {
     for (const [, host] of read(file).matchAll(/['"`]https?:\/\/([\w.-]+)/g)) {
       if ([...linked].some((name) => host.endsWith(name))) continue;
