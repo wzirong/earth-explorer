@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { EARTH_LAYERS, dayText, domainsUrl, imageDay, latestDay, layerById, resolveDay, tileUrl } from '../js/gibs.js';
+import { EARTH_LAYERS, dayBefore, dayText, domainsUrl, imageDay, latestDay, layerById, resolveDay, tileUrl } from '../js/gibs.js';
 
 const domains = (value) => `<Domains><DimensionDomain><ows:Identifier>time</ows:Identifier><Domain>${value}</Domain><Size>2</Size></DimensionDomain></Domains>`;
 const now = new Date('2026-12-22T09:00:00Z');
@@ -30,6 +30,12 @@ test('地址里的格式和层级与 GIBS 目录一致', () => {
   assert.match(tileUrl(layerById('blackMarble'), '2016-01-01'), /VIIRS_Black_Marble\/default\/2016-01-01\/GoogleMapsCompatible_Level8\/\{z\}\/\{y\}\/\{x\}\.png$/);
   assert.match(domainsUrl(layerById('precipitation')), /IMERG_Precipitation_Rate\/default\/GoogleMapsCompatible_Level6\/all\/all\.xml$/);
   for (const layer of EARTH_LAYERS) if (layer.legend) assert.equal(layer.legend.ticks.length, layer.legend.tickAt.length);
+});
+
+test('前一天能跨月跨年', () => {
+  assert.equal(dayBefore('2026-12-21'), '2026-12-20');
+  assert.equal(dayBefore('2027-01-01'), '2026-12-31');
+  assert.equal(dayBefore('2028-03-01'), '2028-02-29');
 });
 
 test('日期写成中文', () => {

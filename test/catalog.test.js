@@ -1,0 +1,107 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import {
+  GALAXY, GRB_RING, LANIAKEA, LANIAKEA_ATTRACTOR, LOCAL_GROUP, OBSERVABLE, SOLAR, VIRGO,
+  catalogSearchEntries, distanceText, localGroupEntry, localGroupSearchEntry,
+} from '../js/catalog.js';
+import { PLANET_IDS } from '../js/astro.js';
+import { buildIndex, search } from '../js/search.js';
+
+const read = (path) => JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'));
+const separation = (a, b) => {
+  const rad = Math.PI / 180;
+  const cos = Math.sin(a.dec * rad) * Math.sin(b.dec * rad) + Math.cos(a.dec * rad) * Math.cos(b.dec * rad) * Math.cos((a.ra - b.ra) * rad);
+  return Math.acos(Math.max(-1, Math.min(1, cos))) / rad;
+};
+const find = (list, id) => list.find((entry) => entry.id === id);
+
+// NASA/IPAC Extragalactic Database: [赤经, 赤纬, 红移]
+const NED = {
+  egs: [215.1456, 53.0043, 7.7302], gnz11: [189.1061, 62.242, 10.957], jades: [53.0829, -27.8556, 14.1796],
+  ic1101: [227.7337, 5.7448, 0.07805], shapley: [196.491, -33.067, 0.0507], piscescetus: [9.224, -20.425], m87: [187.7059, 12.3911],
+};
+
+test('可观测宇宙里的天体位置与 NED 一致', () => {
+  for (const [id, [ra, dec, z]] of Object.entries(NED)) {
+    const entry = find(OBSERVABLE, id);
+    assert.ok(separation(entry, { ra, dec }) < 0.1, `${id} 偏了 ${separation(entry, { ra, dec })}°`);
+    if (z) assert.equal(entry.z, z);
+  }
+});
+
+test('距离是共动距离, 不是红移, 也不是光行时间', () => {
+  assert.ok(Math.abs(find(OBSERVABLE, 'jades').d - 33.75) < 0.1, 'JADES-GS-z14-0 应在约 337 亿光年外');
+  assert.ok(Math.abs(find(OBSERVABLE, 'egs').d - 29.5) < 0.1);
+  assert.ok(Math.abs(find(OBSERVABLE, 'hercules').d - 16.5) < 0.6);
+  for (const { id, d } of OBSERVABLE) assert.ok(d === null || (d >= 0 && d < 46.5), `${id} 超出可观测宇宙`);
+  assert.equal(distanceText(33.75), '约 338 亿光年');
+  assert.equal(distanceText(0.00254), '约 254 万光年');
+  assert.equal(distanceText(0), null);
+});
+
+test('同一个天体在不同视图里方向一致', () => {
+  const attractor = find(LANIAKEA, 'attractor');
+  assert.ok(separation(attractor, LANIAKEA_ATTRACTOR) < 0.01);
+  assert.ok(separation(find(OBSERVABLE, 'laniakea'), LANIAKEA_ATTRACTOR) < 0.01);
+  assert.ok(separation(find(VIRGO, 'virgo'), find(LANIAKEA, 'virgo')) < 0.1);
+  assert.ok(separation(find(OBSERVABLE, 'pavoindus'), find(LANIAKEA, 'pavoindus')) < 0.1);
+});
+
+test('每个星系群标签所在的位置, 数据里真的有一群星系', () => {
+  const { galaxies } = read('data/laniakea_spherical.json');
+  for (const group of [...VIRGO, ...LANIAKEA]) {
+    if (!group.v || group.id === 'attractor') continue; // 巨引源在银河系尘埃后面, 红外巡天也看不全
+    const nearby = galaxies.filter((galaxy) => separation(galaxy, group) < 8 && Math.abs(galaxy.vel - group.v) < 700);
+    assert.ok(nearby.length >= 3, `${group.name} 附近只有 ${nearby.length} 个星系`);
+  }
+});
+
+test('伽马暴环和类星体群用的是论文里的位置', () => {
+  assert.equal(GRB_RING.length, 9);
+  const ring = find(OBSERVABLE, 'grbring');
+  for (const [name, z, ra, dec] of GRB_RING) {
+    assert.ok(z >= 0.78 && z <= 0.86, name);
+    assert.ok(separation(ring, { ra, dec }) < 28, `${name} 离环心太远`);
+  }
+  const { quasars } = read('data/huge_lqg.json');
+  assert.equal(quasars.length, 73);
+  const group = find(OBSERVABLE, 'hugelqg');
+  for (const [ra, dec, z] of quasars) assert.ok(separation(group, { ra, dec }) < 16 && Math.abs(z - group.z) < 0.2);
+});
+
+test('银河系里的天体都在盘内或附近, 太阳到银心的距离前后一致', () => {
+  const sgr = find(GALAXY, 'sgr');
+  assert.ok(sgr.facts.some(([, value]) => value === '2.67 万光年') && sgr.d === 26.7);
+  for (const { id, d, b } of GALAXY) assert.ok(d < 30 && Math.abs(b) < 45, id);
+});
+
+test('太阳系条目与轨道计算覆盖同一批行星', () => {
+  assert.deepEqual(SOLAR.map(({ id }) => id).filter((id) => id !== 'sun').sort(), [...PLANET_IDS].sort());
+});
+
+test('本星系群: 说明里的名字都能在数据里找到, id 不重复', () => {
+  const galaxies = read('data/local_group_3d.json');
+  const names = new Set(galaxies.map(({ name }) => name));
+  for (const name of Object.keys(LOCAL_GROUP)) assert.ok(names.has(name), name);
+  const entries = galaxies.map(localGroupEntry);
+  assert.equal(new Set(entries.map(({ id }) => id)).size, galaxies.length);
+  assert.deepEqual(entries.find(({ id }) => id === 'm31').facts[0], ['离我们', '约 255 万光年']);
+  assert.deepEqual(entries.find(({ id }) => id === 'lmc').facts[0], ['离我们', '约 17 万光年']);
+});
+
+test('各视图内 id 唯一', () => {
+  for (const list of [SOLAR, GALAXY, VIRGO, LANIAKEA, OBSERVABLE]) assert.equal(new Set(list.map(({ id }) => id)).size, list.length);
+});
+
+test('搜索能找到天体, 中英文和别名都行', () => {
+  const index = buildIndex([...catalogSearchEntries(), ...read('data/local_group_3d.json').map(localGroupEntry).map(localGroupSearchEntry)]);
+  const expected = {
+    火星: ['solar', 'mars'], mars: ['solar', 'mars'], 仙女座: ['localgroup', 'm31'], M31: ['localgroup', 'm31'], 黑洞: ['galaxy', 'sgr'],
+    M87: ['observable', 'm87'], 室女座星系团: ['virgo-supercluster', 'virgo'], 史隆长城: ['observable', 'sloan'], 巨引源: ['laniakea', 'attractor'], 'JADES': ['observable', 'jades'], IC10: ['localgroup', 'ic10'],
+  };
+  for (const [query, [scale, focus]] of Object.entries(expected)) {
+    const [hit] = search(index, query);
+    assert.deepEqual([hit?.scale, hit?.focus], [scale, focus], query);
+  }
+});
