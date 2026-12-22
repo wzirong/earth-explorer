@@ -3,7 +3,7 @@ import { h } from './dom.js';
 
 const link = ([label, href]) => h('a', { class: 'link', href, target: '_blank', rel: 'noopener' }, label);
 
-/** card: { title, subtitle, facts: [[名称, 值]], text, note, links: [[文字, 网址]], actions: [{ label, run }] } */
+/** card: { title, subtitle, facts: [[名称, 值]], text, note, links: [[文字, 网址]], related: [{ label, run }], actions: [{ label, run }] } */
 export function renderCard(root, card, onClose) {
   root.replaceChildren(
     h('button', { class: 'card-close', type: 'button', 'aria-label': '关闭资料卡', onclick: onClose }, '×'),
@@ -12,6 +12,7 @@ export function renderCard(root, card, onClose) {
     card.text && h('p', { class: 'card-text' }, card.text),
     card.facts?.length && h('dl', { class: 'facts' }, card.facts.map(([name, value]) => h('div', {}, h('dt', {}, name), h('dd', {}, value)))),
     card.note && h('p', { class: 'card-note' }, card.note),
+    card.related?.length && h('div', { class: 'card-related' }, card.related.map(({ label, run }) => h('button', { type: 'button', onclick: run }, label))),
     card.actions?.length && h('div', { class: 'card-actions' }, card.actions.map(({ label, run }) => h('button', { class: 'primary', type: 'button', onclick: run }, label))),
     card.links?.length && h('p', { class: 'card-links' }, card.links.map(link)),
   );

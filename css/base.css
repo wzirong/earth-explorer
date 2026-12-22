@@ -52,7 +52,10 @@ kbd { font: inherit; padding: 1px 6px; border: 1px solid var(--line); border-rad
 .facts dt { color: var(--muted); flex: none; }
 .facts dd { text-align: right; }
 .card-note { margin-top: 10px; font-size: 12px; color: var(--muted); }
-.card-actions { margin-top: 12px; display: flex; gap: 8px; }
+.card-actions { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
+.card-related { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px; }
+.card-related button { height: 27px; padding: 0 10px; border-radius: 14px; font-size: 13px; color: #cfd8e1; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); }
+.card-related button:hover { border-color: var(--accent); color: #fff; }
 .card-links { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; }
 .card-links a { text-decoration: none; }
 .card-links a:hover { text-decoration: underline; }

@@ -400,6 +400,7 @@ let edges = null; // 量一次记住, 界面变了 (shareInsets) 再重新量: �
 function viewInsets() {
   if (edges) return edges;
   const bottom = Math.round(innerHeight - $('#targets').getBoundingClientRect().top + 8); // 按钮可能折成两行
+  document.documentElement.style.setProperty('--below', `${bottom + 64}px`);
   const blocked = ['#place', '#layers', '#card'].map((id) => {
     const { left, top, right, bottom } = $(id).getBoundingClientRect(); // 藏起来的宽高是 0
     return { left, top, right, bottom };
@@ -471,7 +472,8 @@ receive((source) => [...views.keys()].find((id) => windowOf(id) === source), {
     if (id !== state.scale) return;
     const changed = state.focus !== focus;
     state.focus = focus;
-    showCard({ ...card, actions: card.actions?.map(({ label, scale, focus: target }) => ({ label, run: () => goTo(scale, { focus: target }) })) });
+    const links = (list) => list?.map(({ label, scale = id, focus: target }) => ({ label, run: () => goTo(scale, { focus: target }) }));
+    showCard({ ...card, actions: links(card.actions), related: links(card.related) });
     paintTargets();
     if (changed) saveUrl('push');
   },

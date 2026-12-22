@@ -87,7 +87,7 @@ body[data-scale="earth"] #stage::after { opacity: 1; }
 
 /* ── 右侧: 图层 + 资料卡 ────────────────────────────────── */
 #side {
-  position: absolute; right: 16px; top: calc(var(--top) + 8px); bottom: 96px; width: var(--side); z-index: 20;
+  position: absolute; right: 16px; top: calc(var(--top) + 8px); bottom: var(--below, 144px); width: var(--side); z-index: 20; /* 下面留给底部导航和太阳系的时间条, 见 app.js 的 viewInsets */
   display: flex; flex-direction: column; gap: 10px; pointer-events: none;
 }
 #side > * { pointer-events: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; backdrop-filter: blur(14px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.25) transparent; }

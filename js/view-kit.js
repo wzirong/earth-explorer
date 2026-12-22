@@ -4,7 +4,7 @@ import { loadStars, starColour, starLook } from './stars.js';
 
 const { THREE } = window;
 const viewport = new THREE.Vector2(1, 1); // 画布的物理像素尺寸, 所有线条共用
-const pixelRatio = { value: 1 };
+export const pixelRatio = { value: 1 };
 
 /** 画布尺寸变化时由 space-view 调用 */
 export function setViewport(width, height, ratio) {

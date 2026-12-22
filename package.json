@@ -52,7 +52,10 @@
       "css/**/*",
       "js/**/*",
       "textures/**/*",
-      "data/{borders,cities,cities_cost,deep_sky,galaxies,huge_lqg,local_group_3d,quasars,stars}.json",
+      "!textures/planets/*.{jpg,png}",
+      "models/**/*",
+      "data/{borders,cities,cities_cost,deep_sky,galaxies,huge_lqg,local_group_3d,quasars,small_bodies,stars}.json",
+      "data/asteroids.bin",
       "data/galaxy_disk.png",
       "cesium/**/*",
       "!cesium/index.{js,cjs}"

@@ -320,13 +320,17 @@ export function createSpaceView(options) {
     projected = [];
     for (const item of items.values()) {
       if (item.visible && !item.visible(now)) continue;
-      scratch.copy(positionOf(item)).applyMatrix4(camera.matrixWorldInverse);
+      scratch.copy(item.anchor ? item.anchor(now) : positionOf(item)).applyMatrix4(camera.matrixWorldInverse);
       if (scratch.z > -camera.near) continue;
       const depth = -scratch.z;
-      const radius = Math.max((item.dot || 6) / 2, item.radius ? (item.radius * perUnit) / depth : 0);
+      const solid = item.radius ? (item.radius * perUnit) / depth : 0; // 真实大小, 像素
+      const radius = Math.max((item.dot || 6) / 2, solid);
       scratch.applyMatrix4(camera.projectionMatrix);
-      projected.push({ item, depth, x: ((scratch.x + 1) / 2) * width, y: ((1 - scratch.y) / 2) * height, radius, gap: Math.min(radius, height) + 5 });
+      projected.push({ item, depth, x: ((scratch.x + 1) / 2) * width, y: ((1 - scratch.y) / 2) * height, radius, solid, gap: Math.min(radius, height) + 5 });
     }
+    // 被近处的球挡住的, 名字也藏起来, 也点不到
+    const globes = projected.filter(({ solid }) => solid > 12);
+    if (globes.length) projected = projected.filter((it) => !globes.some((globe) => globe.item !== it.item && globe.depth < it.depth && Math.hypot(globe.x - it.x, globe.y - it.y) < globe.solid * 0.97 - it.solid));
   }
 
   function layoutLabels() {
@@ -357,6 +361,7 @@ export function createSpaceView(options) {
   function select(id) {
     const item = items.get(id);
     if (!item) return;
+    item.before?.();
     onRoad = false;
     focused = item;
     labels.mark('selected', id);
@@ -369,15 +374,16 @@ export function createSpaceView(options) {
 
   function showCard(item) {
     if (!item.card) return;
-    const { title, subtitle, text, facts, wiki, wikiLanguage, actions, note } = item.card();
-    const card = { title, subtitle, text, facts, note, actions, links: wiki ? referenceLinks(wiki, title, wikiLanguage) : [] };
+    const { title, subtitle, text, facts, wiki, wikiLanguage, actions, related, note } = item.card();
+    const card = { title, subtitle, text, facts, note, actions, related, links: wiki ? referenceLinks(wiki, title, wikiLanguage) : [] };
     cardOpen = true;
     document.body.classList.add('has-card');
     if (EMBEDDED) tell('card', { id: item.id, card });
     else {
-      renderCard(cardBox, {
-        ...card, actions: actions?.map(({ label, scale: to, focus }) => ({ label, run: () => { location.href = `./?scale=${to}${focus ? `&focus=${focus}` : ''}`; } })),
-      }, () => deselect());
+      const links = (list) => list?.map(({ label, scale: to = scale, focus }) => ({
+        label, run: () => { if (to === scale && items.has(focus)) select(focus); else location.href = `./?scale=${to}${focus ? `&focus=${focus}` : ''}`; },
+      }));
+      renderCard(cardBox, { ...card, actions: links(actions), related: links(related) }, () => deselect());
     }
   }
 
@@ -517,7 +523,10 @@ export function createSpaceView(options) {
     /** 每单位长度在 distance 处占多少像素 */
     pixelsPerUnit: (distance) => container.clientHeight / (perHeight * distance),
 
-    /** 登记一个能看见、能点的东西: { id, text, kind, priority, position, radius, dot, view, nearest, visible, angle, card } */
+    /**
+     * 登记一个能看见、能点的东西: { id, text, kind, priority, position, radius, dot, view, nearest, visible, angle, card }
+     * anchor: 名字不写在 position 那里, 写在别处 (一整条带的名字写在带上); before: 飞过去之前要先做的事
+     */
     add(item) { item.priority ??= 1; items.set(item.id, item); return item; },
     item: (id) => items.get(id),
     /** 每帧推进模拟, 返回 true 表示画面变了 */

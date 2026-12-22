@@ -99,6 +99,8 @@ test('安装包里不缺页面要用的文件, 也不带没用的', () => {
     const text = read(file);
     for (const [, name] of text.matchAll(/['"`(]((?:data|textures|css|js|cesium)\/[\w./-]+\.\w+|three\.min\.js|favicon\.png)['"`)?]/g)) wanted.add(name);
   }
+  // 行星贴图和三维模型的文件名是拼出来的, 上面找不到 (有没有缺的由 looks.test.js 检查)
+  for (const dir of ['textures/planets', 'models']) for (const name of readdirSync(path.join(ROOT, dir))) if (/\.(webp|glb)$/.test(name)) wanted.add(`${dir}/${name}`);
   for (const file of wanted) {
     assert.ok(existsSync(path.join(ROOT, file)), `${file} 不存在`);
     assert.ok(packed(file), `${file} 没有打进安装包`);
@@ -107,6 +109,7 @@ test('安装包里不缺页面要用的文件, 也不带没用的', () => {
   assert.equal(dependencies, undefined, '运行时不需要任何 npm 包');
 
   const walk = (dir) => readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? walk(path.join(dir, entry.name)) : [path.join(dir, entry.name)]));
-  const megabytes = ['cesium', 'css', 'data', 'js', 'textures'].flatMap(walk).filter(packed).reduce((sum, file) => sum + statSync(path.join(ROOT, file)).size, 0) / 1e6;
-  assert.ok(megabytes < 32, `页面文件一共 ${megabytes.toFixed(1)} MB`);
+  const megabytes = ['cesium', 'css', 'data', 'js', 'models', 'textures'].flatMap(walk).filter(packed).reduce((sum, file) => sum + statSync(path.join(ROOT, file)).size, 0) / 1e6;
+  assert.ok(!packed('textures/planets/mars.jpg'), '旧的行星贴图不用带');
+  assert.ok(megabytes < 90, `页面文件一共 ${megabytes.toFixed(1)} MB`);
 });

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  PLANET_IDS, bodyFrame, comovingDistance, cosmicAge, distance, equatorialToCartesian, facing, moonPosition, orbitPath, planetPosition, subsolarPoint, discBasis, fromGalactic, fromSupergalactic, redshiftAt, terminator, toGalactic, toSupergalactic, wrapDegrees,
+  PLANET_IDS, bodyFrame, comovingDistance, cosmicAge, distance, equatorialToCartesian, facing, orbitPath, pointOnOrbit, solveKepler, planetPosition, subsolarPoint, discBasis, fromGalactic, fromSupergalactic, redshiftAt, terminator, toGalactic, toSupergalactic, wrapDegrees,
 } from '../js/astro.js';
 
 // NASA JPL Horizons, 日心黄道 J2000 坐标 (AU), 2026-12-22 00:00 TDB
@@ -75,22 +75,11 @@ test('共动距离与 astropy Planck18 相差不到 0.3%', () => {
   assert.ok(Math.abs(comovingDistance(1e8) - 46.5) < 0.5, '可观测宇宙半径约 465 亿光年');
 });
 
-// ── 月球和自转, 参考值来自 NASA JPL Horizons ────────────────
+// ── 自转, 参考值来自 NASA JPL Horizons (卫星在 moons.test.js) ──
 const angle = (a, b) => {
   const cos = (a.x * b.x + a.y * b.y + a.z * b.z) / (distance(a) * distance(b));
   return Math.acos(Math.max(-1, Math.min(1, cos))) * 180 / Math.PI;
 };
-
-test('月球位置误差小于半度', () => {
-  for (const [when, x, y, z] of [
-    ['2026-12-22T00:00:00Z', 1.184546606965733e-3, 2.099599391529413e-3, 2.127214896400993e-4],
-    ['1995-03-07T00:00:00Z', 1.739879181159806e-3, 2.05285409017024e-3, -5.417986086990405e-5],
-  ]) {
-    const moon = moonPosition(new Date(when));
-    assert.ok(angle(moon, { x, y, z }) < 0.5, `${when} 偏了 ${angle(moon, { x, y, z })}°`);
-    assert.ok(Math.abs(distance(moon) / Math.hypot(x, y, z) - 1) < 0.005);
-  }
-});
 
 test('行星此刻朝着地球的是哪一面', () => {
   const when = new Date('2026-12-22T00:00:00Z');
@@ -110,21 +99,18 @@ test('行星此刻朝着地球的是哪一面', () => {
   }
 });
 
-test('地球的朝向与太阳直射点一致, 月球正面朝着地球', () => {
+test('地球的朝向与太阳直射点一致', () => {
   for (const when of ['2026-12-22T05:00:00Z', '2026-06-21T18:30:00Z', '2000-03-20T07:35:00Z']) {
     const date = new Date(when);
     const earth = planetPosition('earth', date);
     const noon = facing(bodyFrame('earth', date), { x: -earth.x, y: -earth.y, z: -earth.z });
     const { lat, lon } = subsolarPoint(date);
     assert.ok(Math.abs(noon.lat - lat) < 0.2 && Math.abs(wrapDegrees(noon.lon - lon)) < 0.5, `${when}: ${JSON.stringify(noon)} 应为 ${lat}, ${lon}`);
-    const moon = moonPosition(date);
-    const near = facing(bodyFrame('moon', date), { x: -moon.x, y: -moon.y, z: -moon.z });
-    assert.ok(Math.abs(near.lat) < 0.01 && Math.abs(near.lon) < 0.01);
   }
 });
 
 test('三个朝向向量互相垂直, 长度为 1', () => {
-  for (const id of [...PLANET_IDS, 'sun', 'moon']) {
+  for (const id of [...PLANET_IDS, 'sun', 'ceres', 'haumea']) {
     const { prime, east, pole } = bodyFrame(id, new Date('2026-12-22T00:00:00Z'));
     for (const v of [prime, east, pole]) assert.ok(Math.abs(distance(v) - 1) < 1e-9, id);
     for (const [a, b] of [[prime, east], [east, pole], [pole, prime]]) assert.ok(Math.abs(angle(a, b) - 90) < 1e-6, id);
@@ -158,4 +144,17 @@ test('倾斜的星系盘: 长轴横在天上, 法线与视线的夹角就是倾�
 test('宇宙的年龄与距离换算 (Planck 2018, 与 astropy 一致)', () => {
   for (const [z, age] of [[0, 13.787], [1, 5.851], [3, 2.144], [14.44, 0.2831]]) assert.ok(Math.abs(cosmicAge(z) / age - 1) < 0.006, `z=${z}: ${cosmicAge(z)}`);
   for (const z of [0.07, 1.3, 9]) assert.ok(Math.abs(redshiftAt(comovingDistance(z)) / z - 1) < 1e-4);
+});
+
+test('开普勒方程: 从圆到彗星那样扁的轨道都解得准', () => {
+  for (const e of [0, 0.2, 0.6, 0.88, 0.9679]) {
+    for (let M = -7; M < 20; M += 0.37) {
+      const E = solveKepler({ M, e });
+      const back = E - e * Math.sin(E), turn = 2 * Math.PI;
+      assert.ok(Math.abs(Math.sin((back - M) / 2)) < 1e-9, `e=${e} M=${M}`);
+      assert.ok(E >= 0 && E <= turn + 1e-9);
+    }
+  }
+  const p = pointOnOrbit({ a: 2, e: 0.5, I: 0, node: 0, peri: 0 }, 0); // 近日点
+  assert.ok(Math.abs(p.x - 1) < 1e-12 && Math.abs(p.y) < 1e-12);
 });
