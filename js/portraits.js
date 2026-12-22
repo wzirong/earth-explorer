@@ -15,7 +15,7 @@ const SHAPE = { thick: 0.014, bulge: [0.032, 0.09], dust: 9 };
 export const photoOf = (id) => `textures/galaxies/${id}.webp`;
 
 /** 一张黑底的照片, 黑色是透明的 */
-function photoPlane(radius, tall = 1) {
+export function photoPlane(radius, tall = 1) {
   const material = new THREE.ShaderMaterial({
     uniforms: { map: { value: null }, opacity: { value: 1 } },
     vertexShader: 'varying vec2 at; void main() { at = vec2(uv.x, 1.0 - uv.y); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
@@ -91,6 +91,27 @@ function edgeOn(radius, invalidate) {
   });
 }
 
+/**
+ * 该不该显示、穿多大的图。one: { mesh, path, across: 看上去有多大 (像素), shown, idle, most }, 记着上次的状态
+ * least: 多大才开始看得出是照片
+ */
+export function keepDressed(one, view, least = 5) {
+  const { mesh, path } = one, now = performance.now();
+  if (one.across < least * 0.8) {
+    one.shown = 0;
+    mesh.fade(0);
+    if (mesh.worn() && now - one.idle > 4000) mesh.bare();
+    return false;
+  }
+  one.idle = now;
+  const most = one.across * view.renderer.getPixelRatio() > SMALL * 1.1 ? LARGE : SMALL;
+  if (!mesh.worn() || most === LARGE || one.most === SMALL) { // 已经穿着大图就不换回小图
+    if (one.most !== most || !mesh.worn()) { one.most = most; mesh.wear(path, most)?.then((width) => width && view.invalidate()); }
+  }
+  one.shown = mesh.worn() ? THREE.MathUtils.smoothstep(one.across, least, least * 2.6) : 0;
+  return true;
+}
+
 /** view: createSpaceView 的返回值。unit: 角分 → 场景单位要乘的数由距离算出, 所以 at 必须是以太阳为原点的位置 */
 export function createPortraits(view) {
   const all = new Map();
@@ -139,24 +160,11 @@ export function createPortraits(view) {
 
     /** 每次绘制之前: 该显示的显示, 该转向镜头的转向镜头。least: 多大 (像素) 才开始看得出是照片 */
     update(camera, { least = 5 } = {}) {
-      const now = performance.now(), ratio = view.renderer.getPixelRatio();
       for (const one of all.values()) {
-        const { mesh, at, radius, look, major, pole, path } = one;
+        const { mesh, at, radius, look, major, pole } = one;
         toward.copy(camera.position).sub(at);
         one.across = 2 * radius * view.pixelsPerUnit(Math.max(toward.length(), radius * 0.2));
-        if (one.across < least * 0.8) {
-          one.shown = 0;
-          mesh.fade(0);
-          if (mesh.worn() && now - one.idle > 4000) mesh.bare();
-          continue;
-        }
-        one.idle = now;
-        const most = one.across * ratio > SMALL * 1.1 ? LARGE : SMALL;
-        if (!(mesh.worn() && one.most !== undefined && one.most !== SMALL && most === SMALL)) { // 已经穿着大图就不换回小图
-          one.most = most;
-          mesh.wear(path, most)?.then((width) => width && view.invalidate());
-        }
-        one.shown = mesh.worn() ? THREE.MathUtils.smoothstep(one.across, least, least * 2.6) : 0;
+        if (!keepDressed(one, view, least)) continue;
         toward.normalize();
         if (look === 'ball') { // 永远正对镜头, 长轴不跟着歪
           x.copy(major).addScaledVector(toward, -major.dot(toward));
@@ -169,7 +177,7 @@ export function createPortraits(view) {
           x.normalize();
           mesh.photo.quaternion.setFromRotationMatrix(basis.makeBasis(x, pole, y.crossVectors(x, pole)));
           mesh.face.quaternion.setFromRotationMatrix(basis.makeBasis(major, y.crossVectors(pole, major), pole));
-          mesh.turn(toward, pole, path);
+          mesh.turn(toward, pole, one.path);
         }
         mesh.fade(one.shown);
       }

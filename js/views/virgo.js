@@ -4,7 +4,8 @@ import { equatorialToCartesian } from '../astro.js';
 import { VIRGO, localGroupEntry } from '../catalog.js';
 import { GALLERY, MEMBERS, groupOf, photoNote } from '../catalog-galaxies.js';
 import { h } from '../dom.js';
-import { MPC, OTHERS, OURS, REACH, galaxyDots, loadGalaxies, membership, spotlight, within } from '../galaxy-field.js';
+import { galaxyCrowd, loadShapes, without } from '../galaxy-crowd.js';
+import { MPC, OTHERS, OURS, REACH, loadGalaxies, membership, spotlight, within } from '../galaxy-field.js';
 import { createPortraits } from '../portraits.js';
 import { createSpaceView, loadJson, run } from '../space-view.js';
 import { dots, fromSky, ribbon, toSky } from '../view-kit.js';
@@ -24,6 +25,7 @@ const about = (value) => { // 两位有效数字的光年
 run(async () => {
   let light = null, portraits = null;
   const [galaxies, members] = await Promise.all([loadGalaxies(), loadJson('data/local_group_3d.json')]);
+  const shapes = await loadShapes(galaxies.count);
   const { smoothstep } = THREE.MathUtils;
   const view = createSpaceView({
     scale: 'virgo-supercluster', metres: MPC, limits: [1.5, REACH.virgo], reach: 45, gateway: 'localgroup',
@@ -36,7 +38,8 @@ run(async () => {
   const places = VIRGO.map((group) => ({ ...group, at: fromSky(equatorialToCartesian(group.ra, group.dec, group.d)), size: SIZE[group.id] ?? 0.9 }));
   const heart = places.find(({ id }) => id === 'virgo').at;
   const inside = (at) => fromSky(at).distanceTo(heart) < RADIUS;
-  const field = galaxyDots(galaxies, { paint: membership(inside) });
+  const field = galaxyCrowd(galaxies, shapes, { paint: membership(inside), skip: without(GALLERY) });
+  field.wear().then(view.invalidate);
   field.renderOrder = -5; // 先画, 前面的星系才挡得住它们
   scene.add(field);
 

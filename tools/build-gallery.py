@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
-"""把天文台公开的星系照片做成三维画廊用的贴图。
+"""把天文台公开的星系、星云、星团照片做成三维视图用的贴图。
 
     python3 -I tools/build-gallery.py <下载目录> [id…]
 
-哪些星系、朝向如何、照片出自哪里, 写在 js/catalog-galaxies.js; 照片的网址, 以及天球坐标怎样换成照片像素,
+哪些天体、朝向如何、照片出自哪里, 写在 js/catalog-galaxies.js 和 js/catalog-milkyway.js; 照片的网址, 以及天球坐标怎样换成照片像素,
 写在 tools/gallery-sources.json (对着数字化巡天逐张校过, 误差多在 0.1 角分以内)。每张照片做四件事:
 
   1. 去掉前景恒星: 盖亚 DR3 里有自行或视差的, 一定是银河系自己的恒星, 挖掉, 用周围的颜色补上
   2. 减掉天光, 压暗外围的雾, 压住发白的核心
   3. 盘星系按倾角把短轴拉长, 还原成正面; 侧对着我们的和椭圆的保持原样, 只把长轴转平
   4. 边缘渐渐没入黑暗, 存成 textures/galaxies/<id>.webp (黑色就是透明)
+
+银河系里的星云和星团 (look = scene) 存在 textures/milkyway/, 上北左东, 里面的恒星都留着
 
 需要 numpy、scipy、pillow 和 node (用来读 js 里的清单)。
 """
@@ -29,8 +31,8 @@ from scipy import ndimage
 
 Image.MAX_IMAGE_PIXELS = None
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / 'textures' / 'galaxies'
-SIZE = {'disc': 1536, 'edge': 1536, 'ball': 960, 'slant': 1280}
+OUT = ROOT / 'textures'
+SIZE = {'disc': 1536, 'edge': 1536, 'ball': 960, 'slant': 1280, 'scene': 1280}
 TALL = 0.42  # 侧面的照片, 高只取宽的这么多
 AGENT = {'User-Agent': 'Mozilla/5.0 (compatible; map-builder/1.0)'}
 
@@ -54,7 +56,7 @@ def project(ra, dec, ra0, dec0):
 
 def foreground(item, folder):
     """视场里属于银河系的恒星: [赤经, 赤纬, 亮度]"""
-    if item['r'] > 60:
+    if item['r'] > 60 or item['look'] == 'scene':
         return []  # 麦哲伦云: 满天都是它自己的星
     box = item['r'] * 2.2 / 60
     query = urllib.parse.urlencode({
@@ -197,7 +199,7 @@ def build(task):
     # 天光: 边缘那一圈的中间值。减掉它, 边缘才自然地没入黑暗
     ring = inside & (away > 0.93) & (away < 1.02)
     low = np.percentile(picture[::4, ::4].reshape(-1, 3), 2, axis=0)
-    sky = np.maximum(np.percentile(out[ring], 45, axis=0) if ring.sum() > 2000 else low * 1.3, low)
+    sky = np.maximum(np.percentile(out[ring], 12 if look == 'scene' else 45, axis=0) if ring.sum() > 2000 else low * 1.3, low)
     if look == 'disc' and squash < 0.5:  # 倾角大的, 短轴拉长了好几倍: 顺着长轴也糊开一些, 不然全是竖条
         smear = n / (2 * r) * 0.022 * (1 / squash - 1.6)
         if smear > 0.6:
@@ -212,28 +214,30 @@ def build(task):
     grey = light.mean(2, keepdims=True)
     light = np.clip((grey + (light - grey) * 1.14) * tone / np.maximum(value, 1e-4), 0, 1) * np.clip((value - 0.008) / 0.03, 0, 1)
 
-    fade = np.clip((1 - away) / 0.24, 0, 1)
+    fade = np.clip((1 - away) / (0.42 if look == 'scene' else 0.24), 0, 1)
     fade = fade * fade * (3 - 2 * fade)
     if not inside.all():  # 照片没盖住的地方, 边上也要渐渐暗下去
         soft = n * (0.03 if inside[away < 0.8].mean() > 0.97 else 0.075)
         edge = ndimage.gaussian_filter(inside.astype(np.float32), soft, mode='nearest')
         fade = fade * np.clip(edge * 2 - 1, 0, 1)
     image = Image.fromarray((light * fade[..., None] * 255 + 0.5).astype(np.uint8)).resize((size, int(size * tall)), Image.LANCZOS)
-    path = OUT / f"{item['id']}.webp"
+    path = OUT / ('milkyway' if look == 'scene' else 'galaxies') / f"{item['id']}.webp"
+    path.parent.mkdir(parents=True, exist_ok=True)
     image.save(path, quality=82, method=5)
     return f"{item['id']:10s} {look:5s} 挖掉 {hole.mean() * 100:4.1f}%  盖住 {inside[away < 0.8].mean() * 100:3.0f}%  {path.stat().st_size // 1024} KB"
 
 
 if __name__ == '__main__':
     folder = Path(sys.argv[1]).resolve()
-    listing = subprocess.run(['node', '--input-type=module', '-e', f"import {{ GALLERY, NEIGHBOURS }} from {json.dumps((ROOT / 'js' / 'catalog-galaxies.js').as_uri())}; process.stdout.write(JSON.stringify([...GALLERY, ...Object.entries(NEIGHBOURS).map(([id, one]) => ({{ id, ...one }}))]))"], capture_output=True, text=True, check=True).stdout
+    listing = subprocess.run(['node', '--input-type=module', '-e', f"import {{ GALLERY, NEIGHBOURS }} from {json.dumps((ROOT / 'js' / 'catalog-galaxies.js').as_uri())}; import {{ GALAXY }} from {json.dumps((ROOT / 'js' / 'catalog-milkyway.js').as_uri())}; process.stdout.write(JSON.stringify([...GALLERY, ...Object.entries(NEIGHBOURS).map(([id, one]) => ({{ id, ...one }})), ...GALAXY.filter((one) => one.photo).map((one) => ({{ ...one, look: 'scene', axis: 270 }}))]))"], capture_output=True, text=True, check=True).stdout
     known = json.loads((ROOT / 'tools' / 'gallery-sources.json').read_text(encoding='utf8'))
     items = []
     for item in json.loads(listing):
+        if item['photo'].startswith('nasa/'):
+            continue  # 仙女座星系的由 build-galaxy-photos.py 生成
         entry = known.get(item['id'], {})
         items.append({'incl': 0, 'pa': 0, **item, **{key: entry[key] for key in ('ra', 'dec') if key in entry}, 'source': entry if 'url' in entry else None})
     chosen = sys.argv[2:]
-    OUT.mkdir(parents=True, exist_ok=True)
     with ProcessPoolExecutor(4) as pool:
         for report in pool.map(build, [(item, folder) for item in items if not chosen or item['id'] in chosen]):
             print(report, flush=True)

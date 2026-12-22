@@ -4,6 +4,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { smoothed, unfold } from '../js/abel.js';
 import { equatorialToCartesian } from '../js/astro.js';
 import { VIRGO, localGroupEntry } from '../js/catalog.js';
+import { GALAXY, galacticOf } from '../js/catalog-milkyway.js';
 import { GALLERY, MEMBERS, NEIGHBOURS, PHOTOS, groupOf, photoNote } from '../js/catalog-galaxies.js';
 
 const here = (name) => new URL(`../${name}`, import.meta.url);
@@ -42,8 +43,28 @@ test('每个星系都有照片, 照片都写明了出处', () => {
   }
 });
 
+test('银河系里的星云和星团: 照片、出处、位置', () => {
+  const sights = GALAXY.filter(({ photo }) => photo);
+  assert.ok(sights.length >= 27);
+  for (const { id, ra, dec, l, b, r, d, text, photo } of sights) {
+    const file = here(`textures/milkyway/${id}.webp`);
+    assert.ok(existsSync(file) && statSync(file).size > 15000, `${id} 没有照片`);
+    const place = galacticOf(ra, dec), off = Math.hypot(((place.l - l + 540) % 360 - 180) * Math.cos(b * Math.PI / 180), place.b - b) * 60;
+    assert.ok(off < Math.max(1.5, r * 0.5), `${id} 的银经银纬与照片中心差 ${off.toFixed(1)}′`);
+    const across = 2 * r / 3437.747 * d * 1000; // 光年
+    assert.ok(across > 0.8 && across < 260, `${id} 的照片宽 ${across.toFixed(0)} 光年`);
+    assert.ok(/。$/.test(text), id);
+    assert.ok(photoNote({ photo, look: 'scene' }).note.includes('照片'), id);
+    if (photo !== 'sdss/') assert.ok(sources[id].url.includes(`/${photo.split('/')[1]}.jpg`), id);
+  }
+  // 几个查得到的: 猎户座大星云 209.01, −19.38; 杜鹃座 47 305.89, −44.89
+  const known = (ra, dec, l, b) => { const g = galacticOf(ra, dec); assert.ok(Math.abs(g.l - l) < 0.02 && Math.abs(g.b - b) < 0.02, `${g.l} ${g.b}`); };
+  known(83.822, -5.391, 209.01, -19.38);
+  known(6.0236, -72.0813, 305.89, -44.89);
+});
+
 test('照片的中心对着星系的中心', () => {
-  for (const { id, ra, dec, r } of GALLERY) {
+  for (const { id, ra, dec, r } of [...GALLERY, ...GALAXY.filter(({ photo }) => photo)]) {
     const from = sources[id];
     if (!from) continue;
     const off = Math.hypot((from.ra - ra) * Math.cos(dec * Math.PI / 180), from.dec - dec) * 60;

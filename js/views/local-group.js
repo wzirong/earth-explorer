@@ -5,7 +5,8 @@ import { GALLERY, NEIGHBOURS, photoNote } from '../catalog-galaxies.js';
 import { starCloud } from '../star-cloud.js';
 import { h } from '../dom.js';
 import { galaxyDisc } from '../galaxy-disc.js';
-import { MPC, REACH, galaxyDots, loadGalaxies } from '../galaxy-field.js';
+import { galaxyCrowd, loadShapes } from '../galaxy-crowd.js';
+import { MPC, REACH, loadGalaxies } from '../galaxy-field.js';
 import { PICTURE, PICTURE_RADIUS, SHAPE, fromDisc, fromGalaxyView } from '../milkyway.js';
 import { createPortraits } from '../portraits.js';
 import { createSpaceView, loadJson, run } from '../space-view.js';
@@ -100,7 +101,8 @@ run(async () => {
   });
 
   // 更远的星系: 贴近银河系时是背景里的小点, 退远了就是真正的邻居, 与下一个尺度接得上
-  const field = galaxyDots(neighbours);
+  const field = galaxyCrowd(neighbours, await loadShapes(neighbours.count));
+  field.wear().then(view.invalidate);
   field.renderOrder = -5;
   scene.add(field);
 

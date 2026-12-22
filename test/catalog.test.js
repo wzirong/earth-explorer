@@ -86,7 +86,10 @@ test('伽马暴环和类星体群用的是论文里的位置', () => {
 test('银河系里的天体都在盘内或附近, 太阳到银心的距离前后一致', () => {
   const sgr = find(GALAXY, 'sgr');
   assert.ok(sgr.facts.some(([, value]) => value === '2.67 万光年') && sgr.d === 26.7);
-  for (const { id, d, b } of GALAXY) assert.ok(d < 30 && Math.abs(b) < 45, id);
+  for (const { id, kind, d, b } of GALAXY) { // 恒星、星云都贴着盘面, 只有球状星团离得开
+    const height = Math.abs(d * Math.sin(b * Math.PI / 180));
+    assert.ok(d < 35 && height < (kind === '球状星团' ? 35 : 2), `${id} 离盘面 ${height.toFixed(1)} 千光年`);
+  }
 });
 
 test('太阳系条目与轨道计算覆盖同一批行星', () => {

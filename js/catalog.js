@@ -2,70 +2,10 @@
 // 由 test/catalog.test.js 检查: 位置与 NED 一致、距离与红移自洽、不同视图不互相矛盾
 import { comovingDistance } from './astro.js';
 import { GALLERY } from './catalog-galaxies.js';
+import { GALAXY, GALAXY_ARMS, SUN_TO_CENTRE } from './catalog-milkyway.js';
 import { EVENTS, MINOR, MOONS, PROBES, REGIONS, SOLAR } from './catalog-solar.js';
 
-export { EVENTS, MINOR, MOONS, PROBES, REGIONS, SOLAR };
-
-// ── 银河系 ────────────────────────────────────────────────
-// 银经 l、银纬 b (度), 离太阳的距离 d (千光年)
-export const SUN_TO_CENTRE = 26.7; // 千光年, GRAVITY 合作组 2019: 8,178 秒差距
-export const GALAXY = [
-  {
-    id: 'sgr', name: '人马座 A*（银心黑洞）', short: '银心黑洞', en: 'Sagittarius A*', kind: '超大质量黑洞', l: 0, b: 0, d: SUN_TO_CENTRE, aliases: ['黑洞', '银心', 'Sgr A*'], wiki: '人馬座A*',
-    facts: [['质量', '约 430 万个太阳'], ['离太阳', '2.67 万光年'], ['首张照片', '2022 年，事件视界望远镜']],
-    text: '整个银河系绕着这个方向转。旁边的恒星被它甩得飞快，天文学家盯了近 30 年，才确认那里是黑洞。',
-  },
-  {
-    id: 'sun', name: '太阳', short: '太阳', en: 'Sun', kind: '我们在这里', l: 0, b: 0, d: 0, aliases: [], wiki: '太阳',
-    facts: [['所在位置', '猎户支臂'], ['离银心', '2.67 万光年'], ['绕银心一圈', '约 2.3 亿年'], ['速度', '每秒约 230 公里']],
-    text: '上一次太阳转到现在这个位置时，恐龙刚刚出现。',
-  },
-  {
-    id: 'orion', name: '猎户座大星云', short: '猎户座星云', en: 'Orion Nebula M42', kind: '恒星形成区', l: 209.01, b: -19.38, d: 1.344, aliases: ['M42'], wiki: '猎户座大星云',
-    facts: [['离太阳', '约 1,340 光年'], ['直径', '约 24 光年']],
-    text: '离我们最近的大质量恒星产房，冬夜里肉眼就能看到猎户腰带下方的那团光。',
-  },
-  {
-    id: 'crab', name: '蟹状星云', short: '蟹状星云', en: 'Crab Nebula M1', kind: '超新星遗迹', l: 184.56, b: -5.78, d: 6.5, aliases: ['M1'], wiki: '蟹狀星雲',
-    facts: [['离太阳', '约 6,500 光年'], ['爆发记录', '1054 年，北宋司天监']],
-    text: '宋代天文官记下的那颗“客星”，白天可见 23 天。今天它中心的脉冲星每秒转 30 圈。',
-  },
-  {
-    id: 'eagle', name: '鹰状星云（创生之柱）', short: '创生之柱', en: 'Eagle Nebula M16', kind: '恒星形成区', l: 16.95, b: 0.79, d: 6.5, aliases: ['M16', 'Pillars of Creation'], wiki: '鹰星云',
-    facts: [['离太阳', '约 6,500 光年'], ['最长的柱子', '约 4 光年']],
-    text: '哈勃和韦布望远镜最有名的照片之一：气体和尘埃柱里正在孕育新的恒星。',
-  },
-  {
-    id: 'carina', name: '船底座星云', short: '船底座星云', en: 'Carina Nebula', kind: '恒星形成区', l: 287.69, b: -0.79, d: 7.6, aliases: ['NGC 3372'], wiki: '船底座星雲',
-    facts: [['离太阳', '约 7,600 光年']],
-    text: '里面的海山二（船底座 η）是一颗快走到尽头的巨星，1843 年曾经亮到全天第二。',
-  },
-  {
-    id: 'cygnusx1', name: '天鹅座 X-1', short: '天鹅座 X-1', en: 'Cygnus X-1', kind: '恒星级黑洞', l: 71.34, b: 3.07, d: 7.2, aliases: [], wiki: '天鵝座X-1',
-    facts: [['离太阳', '约 7,200 光年'], ['质量', '约 21 个太阳']],
-    text: '第一个被广泛承认的黑洞。霍金曾打赌它不是黑洞，1990 年认输。',
-  },
-  {
-    id: 'omegacen', name: '半人马座 ω 星团', short: '半人马座 ω', en: 'Omega Centauri', kind: '球状星团', l: 309.1, b: 14.97, d: 17.7, aliases: ['omega centauri', 'NGC 5139'], wiki: '半人马座ω',
-    facts: [['离太阳', '约 1.8 万光年'], ['恒星', '约 1,000 万颗']],
-    text: '银河系最大的球状星团，可能是一个被银河系吃掉的小星系剩下的核心。',
-  },
-  {
-    id: 'm13', name: '武仙座大球状星团', short: 'M13 星团', en: 'Hercules Globular Cluster M13', kind: '球状星团', l: 59.01, b: 40.91, d: 24.2, aliases: ['M13'], wiki: '梅西耶13',
-    facts: [['离太阳', '约 2.4 万光年'], ['恒星', '几十万颗']],
-    text: '1974 年，阿雷西博望远镜朝它发出了一封给外星文明的电报，两万多年后才到。',
-  },
-];
-
-// 旋臂的名字写在哪: 盘面坐标 (千光年), 银心为原点, x 朝银经 270° 方向, z 朝太阳。
-// 按 Reid 等 2019 测出的旋臂走向摆放, 与贴图里画的旋臂对得上 (test/milkyway.test.js)
-export const GALAXY_ARMS = [
-  { id: 'arm-perseus', name: '英仙臂', x: -24.6, z: 7.5 },
-  { id: 'arm-scutum', name: '盾牌–半人马臂', x: 4.5, z: 18.2 },
-  { id: 'arm-sagittarius', name: '人马臂', x: 14.8, z: 21.4 },
-  { id: 'arm-outer', name: '外缘旋臂', x: -28.6, z: 26.2 },
-  { id: 'arm-orion', name: '猎户支臂', x: -7.6, z: 25.2 },
-];
+export { EVENTS, GALAXY, GALAXY_ARMS, MINOR, MOONS, PROBES, REGIONS, SOLAR, SUN_TO_CENTRE };
 
 // ── 本星系群 ──────────────────────────────────────────────
 // 位置和距离在 data/local_group_3d.json (McConnachie 2012), 这里按数据里的名字补中文和说明

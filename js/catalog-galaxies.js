@@ -196,6 +196,7 @@ export function photoNote({ photo, look, how = '照片' }) {
     slant: '已按造父变星测出的斜度摊开',
     edge: '它侧对着我们，正面没有人见过，从上往下看到的是按亮度推算的',
     ball: '已去掉前景恒星',
+    scene: '大小按真实距离换算，照片总是正对着你',
   }[look];
   return { note: `${how} ${credit}${site === 'nasa' ? '' : '（CC BY 4.0）'}。${done}。`, source: ['照片原图', link(name)] };
 }

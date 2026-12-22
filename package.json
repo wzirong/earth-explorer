@@ -54,8 +54,8 @@
       "textures/**/*",
       "!textures/planets/*.{jpg,png}",
       "models/**/*",
-      "data/{borders,cities,cities_cost,deep_sky,galaxies,huge_lqg,local_group_3d,quasars,small_bodies,stars}.json",
-      "data/asteroids.bin",
+      "data/{borders,cities,cities_cost,deep_sky,galaxies,globulars,huge_lqg,local_group_3d,quasars,small_bodies,stars}.json",
+      "data/{asteroids,galaxy-shapes}.bin",
       "cesium/**/*",
       "!cesium/index.{js,cjs}"
     ]
