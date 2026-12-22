@@ -2,42 +2,42 @@
 
 ## 🌟 一句话版本（万能）
 
-> 🌍 一个开源的 3D 浏览器，带你从地球一路飞到可观测宇宙边缘（46.5 Gly）—— NASA 真实数据 + 程序化 3D 模型，开箱即用。
+> 🌍 一个开源的 3D 浏览器，滚动滚轮就能从地球一路飞到 465 亿光年外的可观测宇宙边缘 —— 行星在此刻的真实位置上，每个星系都来自公开的天文星表。
 >
 > 🔗 https://wzirong.github.io/earth-explorer/
 
 ## 📱 小红书（300 字 + 9 张图）
 
 **标题**（3 个备选）：
-- 🌍 从你的位置飞到宇宙边缘只要 3 秒｜开源 3D 宇宙浏览器
+- 🌍 从你的位置飞到宇宙边缘只要几秒｜开源 3D 宇宙浏览器
 - 地球 → 银河系 → 拉尼亚凯亚 → 可观测宇宙，我做了个浏览器一键飞过去
 - 第一次直观感受到"宇宙到底有多大"——这个开源项目救了我
 
 **正文**：
 ```
-你们有没有想过，从你家客厅到 46.5 Gly 外的可观测宇宙边缘，
+你们有没有想过，从你家客厅到 465 亿光年外的可观测宇宙边缘，
 中间隔了多远？
 
 我做了个开源项目，把这整个尺度塞进了一个网页：
 
-🌍 地球（NASA Blue Marble 真实贴图）
+🌍 地球（NASA 卫星影像 + 此刻真实的昼夜）
    ↓
-☀️ 太阳系（NASA 行星数据，1 AU = 6 单位的真实比例）
+☀️ 太阳系（行星此刻的真实位置，大小和距离同一个比例）
    ↓
-🌌 银河系（ESO VVV 红外巡天图 + 程序化漩涡臂）
+🌌 银河系（NASA 按巡天数据画的俯视图，看得到太阳在哪条旋臂上）
    ↓
-🌃 本星系群（150 颗真实星系，McConnachie 2012 数据）
+🌃 本星系群（102 个真实星系，仙女座用的是 NASA 照片）
    ↓
-✨ 拉尼亚凯亚超星系团（18856 颗 2MRS 真实星系）
+✨ 拉尼亚凯亚超星系团（近两万个真实星系）
    ↓
-🌐 可观测宇宙（12 个大尺度结构 3D 模型 + 46.5 Gly 边界）
+🌐 可观测宇宙（3.8 万个星系 + 6,000 个类星体，一直到 465 亿光年外）
 
-所有数据都是真实天文观测数据，不是想象的！
+位置都来自公开的天文星表，不是随便撒的点！
 
-最爽的是点一下标签就能飞过去：
-• 点"史隆长城" → 视角自动飞到那条 1.38 Gly 长的星系长城
-• 点"GRB 大环" → 5.6 Gly 直径的圆环，绕一圈
-• 点"Huge-LQG" → 9 Gly 外的类星体群
+最爽的是滚轮一直往外滚，就能从地球滚到宇宙边缘。点一下标签也能飞过去：
+• 点"史隆长城" → 飞到那条 13.7 亿光年长的星系长城
+• 点"伽马暴环" → 直径 56 亿光年的一圈爆发，是不是真的结构还有争议
+• 点"类星体群" → 光走了 89 亿年才到这里的 73 个类星体
 
 GitHub 开源，完全免费，欢迎 Star ⭐
 
@@ -55,27 +55,27 @@ GitHub 开源，完全免费，欢迎 Star ⭐
 🎬 这期视频带你看一个开源 3D 宇宙浏览器：
   🌍 地球 → ☀️ 太阳系 → 🌌 银河系 → 🌃 本星系群 → ✨ 拉尼亚凯亚 → 🌐 可观测宇宙
 
-📡 所有数据都是真实的：
-  - 地球贴图：NASA Blue Marble
-  - 行星数据：NASA Solar System Dynamics
-  - 银河系：ESO VVV 红外巡天
-  - 近邻星系：2MRS + Cosmicflows-2 (18856 颗真实星系)
-  - 遥远星系：SDSS DR18
-  - 大尺度结构：VizieR + NED (12 个结构)
+📡 数据都来自公开来源：
+  - 地球影像：NASA GIBS
+  - 行星位置：NASA JPL 轨道根数
+  - 银河系：NASA/JPL-Caltech/ESO/R. Hurt 的俯视图
+  - 近邻星系：2MASS 红移巡天（18,856 个真实星系）
+  - 遥远星系：史隆巡天、6dF 巡天、Milliquas 类星体表
+  - 大尺度结构：各自的发现论文，有争议的都注明
 
-🛠️ 技术栈：Three.js + Cesium.js + 程序化纹理生成
+🛠️ 技术栈：Three.js + Cesium.js，原生 JavaScript
 
 🔗 在线体验：https://wzirong.github.io/earth-explorer/
 🔗 GitHub：https://github.com/wzirong/earth-explorer (求 Star ⭐)
 
 ⏰ 时间戳：
 0:00 开场：项目介绍
-0:15 地球视图（Blue Marble + 大洲导航 + 图层切换）
+0:15 地球视图（昼夜与城市灯火 + 大洲导航 + 图层切换）
 1:00 太阳系（真实比例 + 行星轨道 + 实时位置）
-1:45 银河系（ESO 真实红外贴图 + 程序化银心黑洞 + 银晕 2.5 万恒星）
-2:30 本星系群（150 颗真实星系 + 程序化漩涡纹理）
-3:15 拉尼亚凯亚（18856 颗 2MRS 真实星系 + 9 个超团核心 + filament 网状结构）
-4:00 可观测宇宙（12 个大尺度结构 3D 模型，点击标签放大查看）
+1:45 银河系（太阳在哪条旋臂上 + 银心黑洞 + 快进一个银河年）
+2:30 本星系群（102 个真实星系 + 按实测倾角摆放的仙女座）
+3:15 室女座超星系团和拉尼亚凯亚（近两万个真实星系 + 巨引源）
+4:00 可观测宇宙（3.8 万个星系 + 6,000 个类星体，点标签看大尺度结构）
 4:45 总结 + 如何本地运行
 
 #Threejs #开源 #天文 #可视化 #宇宙
@@ -92,29 +92,31 @@ GitHub 开源，完全免费，欢迎 Star ⭐
 
 > # 用一个开源浏览器，把"宇宙有多大"具象化
 >
-> 我做了个开源项目叫 **Earth Explorer**，把从地球到可观测宇宙边缘（46.5 Gly）整个尺度塞进一个网页。
+> 我做了个开源项目叫 **Earth Explorer**，把从地球到可观测宇宙边缘（465 亿光年外）整个尺度塞进一个网页。
 >
 > ## 它能做什么
 >
-> 鼠标点击标签就能**自动飞到**对应位置：
+> 滚轮一直往外滚，就能从地球**一路飞到**宇宙边缘。点标签也能直接飞过去：
 >
-> 🌍 **地球**（NASA Blue Marble 贴图 + 实时太阳光照）→ ☀️ **太阳系**（1 AU = 6 单位真实比例）→ 🌌 **银河系**（ESO 红外贴图 + 程序化旋臂）→ 🌃 **本星系群**（150 颗真实星系）→ ✨ **拉尼亚凯亚超星系团**（18856 颗 2MRS）→ 🌐 **可观测宇宙**（12 个大尺度结构 3D 模型）
+> 🌍 **地球**（NASA 卫星影像 + 实时太阳光照）→ ☀️ **太阳系**（行星此刻的真实位置，大小和距离同一比例）→ 🌌 **银河系**（NASA 的俯视图，太阳标在正确的旋臂上）→ 🌃 **本星系群**（102 个真实星系）→ ✨ **拉尼亚凯亚超星系团**（近两万个真实星系）→ 🌐 **可观测宇宙**（3.8 万个星系、6,000 个类星体，还有史隆长城等大尺度结构）
 >
-> ## 数据全部是真实的
+> ## 数据从哪来
 >
 > | 数据源 | 用途 |
 > |---|---|
-> | 2MASS Redshift Survey | 18856 颗近邻星系 |
-> | SDSS DR18 | 遥远类星体 |
-> | Cosmicflows-2 / McConnachie 2012 | 本星系群 |
-> | NASA GIBS Blue Marble | 地球贴图 |
-> | ESO VVV | 银河系红外图 |
+> | 2MASS 红移巡天 | 18,856 个近邻星系 |
+> | 史隆巡天、6dF 巡天 | 3.8 万个更远的星系 |
+> | Milliquas v8 | 6,000 个类星体 |
+> | McConnachie 2012 | 本星系群 |
+> | NASA JPL | 行星位置 |
+> | NASA GIBS | 地球影像 |
+> | NASA/JPL-Caltech/ESO/R. Hurt | 银河系俯视图 |
 >
 > ## 技术栈
 >
-> - **Three.js r150+** 3D 渲染
+> - **Three.js r160** 太阳系到可观测宇宙
 > - **Cesium.js** 地球 + 卫星影像图层
-> - **Python + PIL** 程序化漩涡星系纹理生成
+> - **原生 JavaScript**，没有框架，没有构建步骤
 >
 > ## 在线体验 + 开源
 >
@@ -131,7 +133,7 @@ I built an open-source 3D browser that flies you from Earth to the edge of the o
 
 🌍 → ☀️ → 🌌 → 🌃 → ✨ → 🌐
 
-All real NASA/ESA data. Click any label to fly there.
+Real positions from public catalogs. Just keep scrolling out, or click any label to fly there.
 
 🔗 https://wzirong.github.io/earth-explorer/
 🧵👇
@@ -139,25 +141,25 @@ All real NASA/ESA data. Click any label to fly there.
 
 **2/6**：
 ```
-🌌 The Local Group view: 150 real galaxies from McConnachie 2012, each rendered as a procedural spiral galaxy with logarithmic spiral arms + dust lanes.
+🌃 The Local Group view: 102 real galaxies from McConnachie 2012, each at its measured distance.
 
-Generated textures, not photos. Look closer → you can see M31's edge-on disk at 77° inclination.
+Andromeda is a real NASA ultraviolet photo, deprojected and set at its measured 77° inclination, so you can fly around the disk.
 ```
 
 **3/6**：
 ```
-✨ Laniakea supercluster: 18,856 real galaxies from 2MRS, color-coded by distance.
+✨ Laniakea supercluster: nearly 20,000 real galaxies, mostly from 2MRS, with our side in gold.
 
-9 supercluster cores connected by filament threads. Just like the 2014 Tully et al. paper, but interactive.
+Pick a cluster and its galaxies light up. The extent follows Tully et al. 2014.
 ```
 
 **4/6**：
 ```
-🌐 Observable universe: 12 large-scale structures as 3D models.
+🌐 Observable universe: 38,000 galaxies, 8,000 clusters and 6,000 quasars at uncompressed distances.
 
-Click "史隆长城" → fly to the 1.38 Gly-long galaxy wall
-Click "GRB 大环" → 5.6 Gly diameter ring
-Click "武仙-北冕" → 10 Gly wall (current largest known structure)
+Click "史隆长城" → the 1.4 billion light-year Sloan Great Wall
+Click "伽马暴环" → nine gamma-ray bursts in a ring 5.6 billion light-years across
+Click "武仙–北冕长城" → a claimed 10 billion light-year wall (disputed, and the app says so)
 ```
 
 **5/6**：
@@ -165,7 +167,7 @@ Click "武仙-北冕" → 10 Gly wall (current largest known structure)
 Tech stack:
 • Three.js for 3D
 • Cesium.js for Earth + NASA GIBS imagery
-• Python + PIL for procedural spiral galaxy textures
+• Scripts that rebuild the data from public catalogs
 • Pure vanilla JS, no build step
 ```
 
@@ -187,7 +189,7 @@ Built it to feel the scale of the universe myself. Hope it gives you the same ch
 ```
 Hi HN,
 
-I built an open-source interactive 3D browser that lets you fly from Earth all the way to the edge of the observable universe (46.5 Gly). All visualizations use real astronomical data.
+I built an open-source interactive 3D browser that lets you fly from Earth all the way to the edge of the observable universe (46.5 billion light-years away). Planets, galaxies and quasars sit at their real positions.
 
 Live demo: https://wzirong.github.io/earth-explorer/
 GitHub: https://github.com/wzirong/earth-explorer
@@ -195,18 +197,18 @@ GitHub: https://github.com/wzirong/earth-explorer
 What it includes:
 
 • Earth view with NASA Blue Marble + VIIRS satellite imagery, day/night terminator
-• Solar system with real orbital mechanics (NASA SSD)
-• Milky Way with ESO VVV infrared survey image + procedural spiral arms + 25k bulge stars + Sgr A* black hole
-• Local Group: 150 real galaxies (McConnachie 2012) rendered as procedural spiral galaxies
-• Laniakea supercluster: 18,856 galaxies from 2MRS with 9 supercluster cores connected by filaments
-• Observable universe: 12 large-scale structures (Sloan Great Wall, Hercules-Corona Borealis Great Wall, Giant Arc, GRB Ring, Huge-LQG, etc.) as 3D models you can fly into
+• Solar system at true scale, with every planet where it is right now (NASA JPL elements), or on any date from 1800 to 2049
+• Milky Way: NASA's survey-based map, with the Sun on the correct spiral arm and Sgr A* at the center
+• Local Group: 102 real galaxies (McConnachie 2012), with NASA photos for Andromeda, Triangulum and the Magellanic Clouds
+• Virgo and Laniakea superclusters: nearly 20,000 real galaxies, mostly from 2MRS
+• Observable universe: 38,000 galaxies, 8,000 clusters and 6,000 quasars at uncompressed distances, plus the famous large-scale structures. The disputed ones (Giant Arc, GRB Ring, Huge-LQG, Hercules-Corona Borealis Great Wall) are marked as disputed
 
 Tech:
 • Three.js (vanilla, no build step)
 • Cesium.js for Earth + satellite layers
-• Python + PIL for procedural spiral galaxy textures (logarithmic spiral arms, dust lanes, color gradients)
+• Node and Python scripts that rebuild the data from public catalogs
 
-Everything is MIT licensed. Just clone and run `python3 -m http.server 8765`.
+The code is MIT licensed. Just clone and run `python3 -m http.server 8765`.
 
 The whole thing was built because I wanted to feel the actual scale of the universe — videos and static images don't quite do it. Watching yourself fly from Earth to the cosmic web is a different experience.
 
@@ -219,10 +221,10 @@ Would love feedback. What's broken, what's missing, what would you want to see n
 > Earth Explorer – an open-source 3D browser that flies you from Earth to the edge of the observable universe
 
 **r/dataisbeautiful 标题**：
-> 18,856 real galaxies from 2MRS, mapped in 3D with their supercluster cores and filaments (Laniakea)
+> Nearly 20,000 real galaxies mapped in 3D, with our home supercluster Laniakea in gold (2MRS data)
 
 **r/space 标题**：
-> Made an interactive 3D visualization of the observable universe with real 2MRS + SDSS data, including 12 large-scale structures
+> Made an interactive 3D map of the observable universe from real 2MRS, SDSS and quasar catalogs
 
 **正文**（通用）：
 ```
@@ -232,12 +234,12 @@ I built an open-source interactive 3D browser that lets you fly from Earth to th
 🔗 GitHub: https://github.com/wzirong/earth-explorer
 
 What's cool:
-• 18,856 real galaxies from 2MRS (color-coded by distance)
-• 12 large-scale structures (Sloan Great Wall, Hercules-Corona Borealis GW, Giant Arc, GRB Ring, Huge-LQG, etc.) rendered as 3D models you can fly into
-• Laniakea supercluster with 9 real supercluster cores connected by filaments
+• Keep scrolling out from Earth: planets, the Milky Way, Andromeda, Laniakea, the edge of the observable universe
+• Nearly 20,000 nearby galaxies, 38,000 more distant ones and 6,000 quasars, all from public catalogs
+• The famous large-scale structures (Sloan Great Wall, Giant Arc, GRB Ring, Huge-LQG, etc.), with the disputed ones marked as disputed
 • Click any structure label → camera flies there
 
-Built with Three.js + Cesium.js. MIT licensed.
+Built with Three.js + Cesium.js. The code is MIT licensed.
 
 Happy to answer questions about data sources or the rendering pipeline.
 ```
@@ -250,8 +252,8 @@ Happy to answer questions about data sources or the rendering pipeline.
 您好 [姓名]，
 
 我是 Earth Explorer（https://wzirong.github.io/earth-explorer/）的作者 wzirong。
-一个开源交互式 3D 浏览器，把从地球到可观测宇宙边缘（46.5 Gly）的尺度
-装进一个网页，所有数据都是 NASA/ESA 真实天文数据。
+一个开源交互式 3D 浏览器，把从地球到可观测宇宙边缘（465 亿光年外）的尺度
+装进一个网页，行星和星系的位置都来自公开的天文数据。
 
 希望与贵 [媒体/平台/机构] 合作：
 - 科普文转载：我的项目文章 + 演示视频
@@ -260,9 +262,9 @@ Happy to answer questions about data sources or the rendering pipeline.
 - 产品改进建议
 
 目前所有视图：
-🌍 地球 / ☀️ 太阳系 / 🌌 银河系 / 🌃 本星系群 / ✨ 拉尼亚凯亚 / 🌐 可观测宇宙
+🌍 地球 / ☀️ 太阳系 / 🌌 银河系 / 🌃 本星系群 / 🌐 室女座超星系团 / ✨ 拉尼亚凯亚 / 🔭 可观测宇宙
 
-12 个大尺度结构 3D 模型 + 11 个著名星系。
+近两万个近处的星系、3.8 万个更远的星系、6,000 个类星体。
 
 期待回复！
 
@@ -277,13 +279,13 @@ GitHub: https://github.com/wzirong/earth-explorer
 [3-6s]  地球 → 快速 zoom out → 太阳系缩小成一个点
 [6-9s]  太阳系 → 银河系（明显的旋臂结构）
 [9-12s] 银河系 → 本星系群（仙女座出现）
-[12-15s] 本星系群 → 拉尼亚凯亚（看到 9 个超团）
-[15-18s] 拉尼亚凯亚 → 可观测宇宙（出现 12 个结构标签）
-[18-21s] 视角加速飞到史隆长城 → 红色长条出现
-[21-24s] 视角加速飞到 GRB 大环 → 紫色圆环
+[12-15s] 本星系群 → 拉尼亚凯亚（金色的是我们这一边）
+[15-18s] 拉尼亚凯亚 → 可观测宇宙（出现类星体群、武仙–北冕长城等标签）
+[18-21s] 视角加速飞到史隆长城 → 墙上的星系亮起来
+[21-24s] 视角加速飞到伽马暴环 → 蓝色圆环
 [24-27s] 视角缩到地球全景 → 显示 "🌐 wzirong.github.io/earth-explorer"
 [27-30s] 静态结尾 + GitHub + ⭐ 求 Star
 ```
 
 **配音参考**：
-> "从你家客厅到宇宙边缘——138 亿光年。我做了个开源 3D 浏览器，让你亲手飞过去看看。"
+> "从你家客厅到宇宙边缘——465 亿光年。我做了个开源 3D 浏览器，让你亲手飞过去看看。"

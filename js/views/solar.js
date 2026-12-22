@@ -41,7 +41,7 @@ run(async () => {
   const view = createSpaceView({
     scale: 'solar', metres: AU, limits: [1e-5, 170], reach: 60, gateway: 'earth',
     home: { target: [0, 0, 0], distance: 72, yaw: 0.5, pitch: 0.55 },
-    source: '位置按 NASA JPL 轨道根数实时计算，天体大小与距离同一比例',
+    source: '位置按 NASA JPL 轨道根数实时计算，天体大小与距离同一比例。贴图 Solar System Scope（CC BY 4.0）、NASA',
     // 贴近地球时画面的“上”转到地轴方向, 与地球视图一致; 退远后回到黄道面
     up({ target, distance: d }) {
       const near = target.distanceTo(earth.at) < d ? 1 - THREE.MathUtils.smoothstep(Math.log(d / earth.size), 2.2, 5) : 0;
