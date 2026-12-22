@@ -1,23 +1,24 @@
 {
   "name": "earth-explorer",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "3D Earth Explorer - 3D地球探索器",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
+    "test": "node --test",
     "build": "electron-builder",
     "build:mac": "electron-builder --mac",
     "build:win": "electron-builder --win"
   },
   "author": "lvcheng",
   "license": "MIT",
-  "devDependencies": {
-    "electron": "^33.4.11",
-    "electron-builder": "^25.0.0"
+  "repository": "github:wzirong/earth-explorer",
+  "engines": {
+    "node": ">=22.12.0"
   },
-  "dependencies": {
-    "cesium": "^1.117.0",
-    "three": "^0.185.1"
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
   },
   "build": {
     "appId": "com.lvcheng.earth-explorer",
@@ -43,32 +44,18 @@
     "files": [
       "main.js",
       "preload.js",
+      "desktop/**/*",
       "index.html",
-      "index.bak.html",
-      "solar-system-view.html",
-      "galaxy-3d-view.html",
-      "local-group-3d-view.html",
-      "virgo-supercluster-3d-view.html",
-      "laniakea-3d-view.html",
-      "observable-3d-view.html",
-      "renderer.js",
-      "renderer.bak.js",
-      "cesium-renderer.js",
+      "*-view.html",
+      "favicon.png",
       "three.min.js",
-      "OrbitControls.js",
-      "CSS2DRenderer.js",
+      "css/**/*",
+      "js/**/*",
       "textures/**/*",
-      "data/**/*",
-      "node_modules/**/*"
-    ],
-    "extraResources": [
-      {
-        "from": "node_modules/cesium/Build/Cesium",
-        "to": "cesium",
-        "filter": [
-          "**/*"
-        ]
-      }
+      "data/{borders,cities,cities_cost,deep_sky,galaxies,huge_lqg,local_group_3d,quasars,stars}.json",
+      "data/galaxy_disk.png",
+      "cesium/**/*",
+      "!cesium/index.{js,cjs}"
     ]
   }
 }

@@ -32,7 +32,6 @@
 #ages p span:last-child { transform: translateX(-100%); }
 #legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 18px; list-style: none; font-size: 12px; color: #c9d3dd; text-shadow: 0 0 4px #000, 0 1px 2px #000; pointer-events: none; }
 #legend li::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--dot); vertical-align: 0.5px; }
-.fatal { position: absolute; inset: 0; z-index: 60; display: flex; flex-direction: column; gap: 16px; align-items: center; justify-content: center; padding: 32px; text-align: center; background: var(--space); }
 
 /* 直接打开单个视图时 */
 #solo { position: absolute; left: 16px; top: 14px; z-index: 6; pointer-events: none; text-shadow: 0 0 8px #000; }

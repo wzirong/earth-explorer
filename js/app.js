@@ -494,7 +494,9 @@ async function boot() {
   } catch (error) {
     console.error(error);
     finishLoading();
-    document.body.append(h('p', { class: 'fatal' }, '这个浏览器没有开启 WebGL，显示不了三维画面。请换用新版 Chrome、Edge、Safari 或 Firefox，并打开硬件加速。'));
+    document.body.append(h('div', { class: 'fatal' }, window.Cesium
+      ? h('p', {}, '这个浏览器没有开启 WebGL，显示不了三维画面。请换用新版 Chrome、Edge、Safari 或 Firefox，并打开硬件加速。')
+      : [h('p', {}, '地球没有加载出来，请检查网络后重试。'), h('button', { class: 'primary', type: 'button', onclick: () => location.reload() }, '重试')]));
     return;
   }
   window.earthExplorer = { goTo, state, earth }; // 方便在控制台里试
