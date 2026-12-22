@@ -19,10 +19,18 @@ test('沿用上一帧的位置, 标签不会跳来跳去', () => {
 });
 
 test('屏幕边上的名字翻到里侧, 不会被切掉半个', () => {
-  const bounds = { left: 0, right: 390 };
+  const bounds = { left: 0, top: 0, right: 390, bottom: 800 };
   const [place] = placeLabels([box(350, 100)], [], bounds);
   assert.ok(place.left >= 0 && place.left + 80 <= 390, JSON.stringify(place));
   assert.equal(placeLabels([box(350, 100)], [{ left: 200, top: 60, right: 345, bottom: 140 }], bounds)[0], null, '里侧被占了就不显示');
+});
+
+test('也不会伸到顶栏和底部按钮下面去', () => {
+  const bounds = { left: 0, top: 60, right: 390, bottom: 600 };
+  const beside = [{ left: 0, top: 65, right: 155, bottom: 95 }, { left: 245, top: 65, right: 390, bottom: 95 }]; // 左右都被占了
+  assert.equal(placeLabels([box(200, 120)], beside.map((rect) => ({ ...rect, top: 105, bottom: 135 })), bounds)[0].side, 'top');
+  assert.equal(placeLabels([box(200, 80)], beside, bounds)[0].side, 'bottom', '往上就进了顶栏, 只能往下');
+  assert.equal(placeLabels([box(200, 595)], [], bounds)[0].side, 'top');
 });
 
 test('区域的名字写在正中, 避开已经占掉的地方', () => {

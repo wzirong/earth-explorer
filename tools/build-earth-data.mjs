@@ -69,9 +69,9 @@ async function wikidataNames(ids) {
     }
   }
   const order = ['zh-cn', 'zh-hans', 'zh', 'zh-sg', 'zh-my', 'zh-hant', 'zh-tw', 'zh-hk'];
-  for (const [gid, labels] of names) {
-    names.set(gid, labels.sort((a, b) => (order.indexOf(a[0]) + 99) % 99 - (order.indexOf(b[0]) + 99) % 99).map(([, text]) => text));
-  }
+  // 同一种写法有好几个时取最长的 (瓦塞维拉尔, 不是 维拉尔), 不看 Wikidata 返回的先后, 每次生成的结果才一样
+  const byWriting = (a, b) => (order.indexOf(a[0]) + 99) % 99 - (order.indexOf(b[0]) + 99) % 99 || b[1].length - a[1].length || (a[1] < b[1] ? -1 : 1);
+  for (const [gid, labels] of names) names.set(gid, labels.sort(byWriting).map(([, text]) => text));
   return names;
 }
 
@@ -82,7 +82,20 @@ for (let hi = 0xb0; hi <= 0xf7; hi++) {
 }
 const isHan = (text) => /^[\u4e00-\u9fff·]+$/.test(text);
 const isSimplified = (text) => [...text].every((char) => char === '·' || SIMPLIFIED.has(char));
-const NAME_FIX = { 胡志明市: '胡志明市', 桃园区: '桃园' };
+const NAME_FIX = { 胡志明市: '胡志明市', 桃园区: '桃园', 品川区: '品川', 华盛顿哥伦比亚特区: '华盛顿', '德拉·伊斯·梅尔汗': '德拉伊斯梅尔汗' };
+// Wikidata 没有按 GeoNames 编号对上, 或者对上的是驻地街道的名字 (西美村其实是南安市); 按坐标和人口逐个核对过
+const NAME_BY_ID = {
+  1789289: '南安', 1806508: '嘉定', 1786760: '宜兴', 1802875: '浏阳', 1784253: '泗阳', 1796989: '开平', 1909733: '巴南', 1529195: '石河子',
+  7283386: '常熟', 1787646: '武清', 1817990: '安丘', 1789693: '临沭', 12492662: '绵竹', 1808747: '和村', 1788268: '石首',
+  99071: '摩苏尔', 217831: '布卡武', 1622786: '望加锡', 1624647: '打横', 1626801: '诗都文罗', 1650213: '马辰',
+  12501153: '科钦', 1276014: '米拉-巴扬达', 8440756: '莫迪纳加尔', 3536729: '圣地亚哥', 3674453: '蒙特里亚', 3688452: '布埃纳文图拉',
+  747323: '埃森尤尔特', 1200109: '加济布尔', 1462674: '哈塔扎里', 1185270: '班多尔班', 3394023: '纳塔尔', 3447779: '塞拉',
+  3664980: '博阿维斯塔', 6940394: '埼玉', 1869012: '顺川', 1821940: '茶胶', 3904906: '圣克鲁斯', 1039854: '马托拉',
+  1699076: '蒙廷卢帕', 1730737: '安赫莱斯', 1562414: '头顿', 3836873: '图库曼', 1842943: '金海', 1833788: '议政府',
+};
+// GeoNames 里的错条目: 长治、建水标到了 160 公里以外; 孟菲斯和维沙卡帕特南的两个街区写成了全城的人口;
+// 浙江的浦阳写成了河南濮阳的人口; 菲律宾两个村子写成一百多万人
+const WRONG = new Set([1815463, 9931406, 4645421, 1258393, 1798425, 1723510, 1978681]);
 // 大阪市 → 大阪
 const tidy = (name) => NAME_FIX[name] || (name.length >= 3 ? name.replace(/(广域市|特别市|市)$/, '') : name);
 
@@ -124,11 +137,12 @@ async function buildCities() {
   });
 
   const alternates = new Map(gazetteer.map((place) => [place.id, place.alt_names || []]));
-  const missing = top.filter((place) => !cities.some((city) => kilometres(place, city) < 20)).sort((a, b) => b.pop - a.pop);
+  const missing = top.filter((place) => !WRONG.has(place.id) && !cities.some((city) => kilometres(place, city) < 20)).sort((a, b) => b.pop - a.pop);
   const labels = await wikidataNames(missing.map((place) => place.id));
   for (const place of missing) {
-    const zh = chineseName(labels.get(String(place.id)) || [], alternates.get(place.id) || []) || place.name;
+    let zh = NAME_BY_ID[place.id] || chineseName(labels.get(String(place.id)) || [], alternates.get(place.id) || []) || place.name;
     const country = place.country === 'CN' ? '中国' : shortCountry(regionNames.of(place.country));
+    if (country === '中国' && zh.length >= 3) zh = zh.replace(/[区县镇]$/, ''); // 万州区 → 万州
     // 中国的地级市不重名; 别的国家同名城市可能真是两座
     const twin = cities.find((city) => city.zh === zh && city.country === country && (country === '中国' || kilometres(place, city) < 120));
     if (twin) { twin.pop ||= place.pop; continue; }

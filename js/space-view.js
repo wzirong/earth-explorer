@@ -355,6 +355,7 @@ export function createSpaceView(options) {
     const { title, subtitle, text, facts, wiki, wikiLanguage, actions, note } = item.card();
     const card = { title, subtitle, text, facts, note, actions, links: wiki ? referenceLinks(wiki, title, wikiLanguage) : [] };
     cardOpen = true;
+    document.body.classList.add('has-card');
     if (EMBEDDED) tell('card', { id: item.id, card });
     else {
       renderCard(cardBox, {
@@ -369,6 +370,7 @@ export function createSpaceView(options) {
     if (trip?.item) { trip.to.target = positionOf(trip.item).clone(); trip.item = null; }
     focused = null;
     cardOpen = false;
+    document.body.classList.remove('has-card');
     cardBox.hidden = true;
     labels.mark('selected', null);
     options.onFocus?.(null);

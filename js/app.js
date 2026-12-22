@@ -48,13 +48,16 @@ function saveUrl(mode) {
 // ── 资料卡 ────────────────────────────────────────────────
 function showCard(card) {
   $('#side').classList.add('has-card');
-  if (!NARROW.matches) $('#layers').open = false;
+  if (NARROW.matches) $('#place').classList.add('quiet'); else $('#layers').open = false;
   renderCard($('#card'), card, () => { closeCard(); clearFocus(); });
+  shareInsets();
 }
 function closeCard() {
   openCity = null;
+  if ($('#card').hidden) return;
   $('#card').hidden = true;
   $('#side').classList.remove('has-card');
+  shareInsets();
 }
 function clearFocus() {
   if (!state.focus) return;
@@ -362,17 +365,20 @@ let edges = null; // 量一次记住, 界面变了 (shareInsets) 再重新量: �
 function viewInsets() {
   if (edges) return edges;
   const bottom = Math.round(innerHeight - $('#targets').getBoundingClientRect().top + 8); // 按钮可能折成两行
-  const { left, top, right } = $('#place').getBoundingClientRect(); // 说明文字淡出以后只剩标题
-  const last = $('#place').classList.contains('quiet') ? '#place-size' : '#place-story';
-  const blocked = [{ left, top, right, bottom: Math.max($('#place-size').getBoundingClientRect().bottom, $(last).getBoundingClientRect().bottom) }];
+  const blocked = ['#place', '#layers', '#card'].map((id) => {
+    const { left, top, right, bottom } = $(id).getBoundingClientRect(); // 藏起来的宽高是 0
+    return { left, top, right, bottom };
+  }).filter(({ left, right }) => right > left);
+  if ($('#place').classList.contains('quiet')) blocked[0].bottom = $('#place-size').getBoundingClientRect().bottom; // 说明文字淡出以后只剩标题
   edges = { ...(NARROW.matches ? { left: 8, top: 60, right: 8 } : { left: 220, top: 60, right: 16 }), bottom, blocked };
   return edges;
 }
 function shareInsets() {
   edges = null;
-  if (state.scale !== 'earth') tell(state.scale, 'insets', { insets: viewInsets() });
+  if (state.scale === 'earth') earth?.redraw(); else tell(state.scale, 'insets', { insets: viewInsets() });
 }
 addEventListener('resize', shareInsets);
+$('#layers').addEventListener('toggle', shareInsets);
 
 // ── 搜索 ──────────────────────────────────────────────────
 let indexPromise = null;
@@ -477,8 +483,8 @@ let booted = false;
 function finishLoading() { $('#loading').classList.add('done'); }
 
 async function boot() {
+  if (!window.Cesium) return; // startup.js 已经说明了原因
   try {
-    if (!window.Cesium) throw new Error('Cesium missing');
     earth = createEarth($('#earth'), {
       pick: (city) => pickCity(city),
       hover: (city, x, y) => {
@@ -494,9 +500,7 @@ async function boot() {
   } catch (error) {
     console.error(error);
     finishLoading();
-    document.body.append(h('div', { class: 'fatal' }, window.Cesium
-      ? h('p', {}, '这个浏览器没有开启 WebGL，显示不了三维画面。请换用新版 Chrome、Edge、Safari 或 Firefox，并打开硬件加速。')
-      : [h('p', {}, '地球没有加载出来，请检查网络后重试。'), h('button', { class: 'primary', type: 'button', onclick: () => location.reload() }, '重试')]));
+    document.body.append(h('p', { class: 'fatal' }, '这个浏览器没有开启 WebGL，显示不了三维画面。请换用新版 Chrome、Edge、Safari 或 Firefox，并打开硬件加速。'));
     return;
   }
   window.earthExplorer = { goTo, state, earth }; // 方便在控制台里试

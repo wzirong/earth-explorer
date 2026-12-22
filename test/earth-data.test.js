@@ -39,6 +39,21 @@ test('每座中国城市都在自己的省里', () => {
   }
 });
 
+test('中国城市都用通行的中文名, 数据里的错条目没有混进来', () => {
+  for (const { zh, country } of cities) {
+    if (!country.startsWith('中国') || zh === '景德镇') continue;
+    assert.match(zh, /^[\u4e00-\u9fff]{2,}$/);
+    assert.doesNotMatch(zh, /.{2}(街道|[区县镇])$/, zh);
+  }
+  assert.ok(cities.filter(({ zh }) => !/[\u4e00-\u9fff]/.test(zh)).length <= 15, '外国城市里只有十几个小城没有通行译名');
+  for (const [zh, country, lat, lon] of [['常熟', '中国', 31.65, 120.74], ['南安', '中国', 24.99, 118.39], ['孟菲斯', '美国', 35.15, -90.05], ['科钦', '印度', 9.97, 76.27], ['埼玉', '日本', 35.9, 139.65]]) {
+    const city = find(zh, country);
+    assert.ok(city && Math.abs(city.lat - lat) < 0.2 && Math.abs(city.lon - lon) < 0.2, zh);
+  }
+  assert.ok(Math.abs(find('长治', '中国').lon - 113.12) < 0.1);
+  for (const name of ['Changzhi', 'New South Memphis', 'Budta', 'Malingao', '碱水', '浦阳', '西美村']) assert.ok(!cities.some(({ zh, en }) => zh === name || en === name), name);
+});
+
 test('城市没有重复, 字段齐全', () => {
   const seen = new Set();
   for (const city of cities) {

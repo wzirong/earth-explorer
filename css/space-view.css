@@ -46,6 +46,7 @@ body:not(.embed) #hud { bottom: 76px; }
 body:not(.embed) #card { position: absolute; right: 16px; top: 16px; width: var(--side, 276px); max-height: calc(100% - 140px); overflow-y: auto; z-index: 7; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; backdrop-filter: blur(14px); }
 
 @media (max-width: 860px) {
+  body.has-card #hud { visibility: hidden; } /* 资料卡会盖住它一半 */
   #time { flex-wrap: wrap; gap: 6px; }
   #hud button { padding: 0 9px; }
   #solo-source { bottom: 6px; font-size: 11px; line-height: 14px; max-height: 28px; overflow: hidden; }

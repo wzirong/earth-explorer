@@ -9,6 +9,12 @@
 /* 去更大的尺度: 原来的世界缩成中间一点; 去更小的尺度: 原来的世界从身边掠过 */
 .view.shrink { transform: scale(0.12); }
 .view.grow { transform: scale(3.2); }
+/* 贴近地面时影像铺满画面, 左边标尺和底部状态栏的小字要压得住 */
+#stage::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.5s;
+  background: linear-gradient(to right, rgba(5, 6, 10, 0.72), rgba(5, 6, 10, 0.5) 120px, rgba(5, 6, 10, 0) 280px), linear-gradient(to top, rgba(5, 6, 10, 0.75), rgba(5, 6, 10, 0) 110px);
+}
+body[data-scale="earth"] #stage::after { opacity: 1; }
 #earth canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 #earth .cesium-widget, #earth .cesium-widget > div { width: 100%; height: 100%; }
 
@@ -132,7 +138,7 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
   display: flex; align-items: center; gap: 12px; padding: 9px 16px; border-radius: 20px; background: rgba(28, 33, 43, 0.96); border: 1px solid var(--line);
 }
 #notice button { color: var(--accent); white-space: nowrap; }
-#loading { position: absolute; inset: 0; z-index: 50; display: grid; place-items: center; background: var(--space); color: var(--muted); transition: opacity 0.5s; }
+#loading { position: absolute; inset: 0; z-index: 50; display: flex; flex-direction: column; gap: 16px; align-items: center; justify-content: center; padding: 32px; text-align: center; background: var(--space); color: var(--muted); transition: opacity 0.5s; }
 #loading.done { opacity: 0; pointer-events: none; }
 #help-dialog { margin: auto; width: min(480px, calc(100vw - 32px)); padding: 24px; border-radius: 16px; border: 1px solid var(--line); background: #10141c; color: var(--text); }
 #help-dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
@@ -145,6 +151,7 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
 @media (max-width: 860px) {
   :root { --ruler: 0px; }
   #topbar { padding: 0 10px; gap: 8px; }
+  #stage::after { display: none; }
   #brand { width: 34px; height: 34px; font-size: 0; border-radius: 50%; background: url("../favicon.png") center / 28px no-repeat; flex: none; }
   #search { flex: 1; width: auto; margin: 0; }
   #tour, #help { flex: none; }

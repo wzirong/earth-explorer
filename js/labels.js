@@ -9,11 +9,11 @@ const overlaps = (a, b) => a.left < b.right + PADDING && a.right + PADDING > b.l
  * 纯布局: boxes 按重要性从高到低, 每个 { x, y, width, height, gap, side }
  * 依次尝试放在锚点的 右 / 上 / 左 / 下; 放不下返回 null。side 是上一帧的位置, 优先沿用, 免得标签跳来跳去
  * centred: 整片区域的名字, 就写在锚点正中
- * bounds: 不许伸到这个范围外面去, 不然手机屏幕边上的名字会被切掉半个
+ * bounds: 不许伸到这个范围外面去, 不然名字会被屏幕边或者顶栏切掉半个
  */
 export function placeLabels(boxes, blocked = [], bounds = null) {
   const taken = [...blocked];
-  const inside = (rect) => !bounds || (rect.left >= bounds.left && rect.right <= bounds.right);
+  const inside = (rect) => !bounds || (rect.left >= bounds.left && rect.right <= bounds.right && rect.top >= bounds.top && rect.bottom <= bounds.bottom);
   return boxes.map(({ x, y, width, height, gap, side, centred }) => {
     const options = centred ? { middle: [x - width / 2, y - height / 2] } : {
       right: [x + gap, y - height / 2],

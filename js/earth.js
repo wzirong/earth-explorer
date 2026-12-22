@@ -408,6 +408,7 @@ export function createEarth(container, on) {
         size: apparentSize(1 + height / EARTH_RADIUS, camera.frustum.fovy / 2),
       };
     },
+    redraw() { scene.requestRender(); },
     pause() { widget.useDefaultRenderLoop = false; },
     resume() { widget.useDefaultRenderLoop = true; widget.resize(); followSun(); },
   };
