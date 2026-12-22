@@ -34,6 +34,8 @@ const SPEEDS = [
 ];
 const fraction = (value) => value - Math.floor(value);
 
+const ECLIPTIC_NORTH = new THREE.Vector3(0, 1, 0);
+
 run(async () => {
   let date = new Date();
   let rate = 1;
@@ -72,7 +74,6 @@ run(async () => {
     const aspect = innerWidth / innerHeight;
     return earth.size * distanceForSize(apparentSize(homeDistance(aspect), cesiumHalfFov(aspect)), HALF_FOV);
   };
-  const north = new THREE.Vector3();
   const view = createSpaceView({
     scale: 'solar', metres: AU, limits: [1e-5, 420], reach: 200, gateway: 'earth',
     home: { target: [0, 0, 0], distance: 72, yaw: 0.5, pitch: 0.55 },
@@ -80,7 +81,7 @@ run(async () => {
     // 贴近地球时画面的“上”转到地轴方向, 与地球视图一致; 退远后回到黄道面
     up({ target, distance: d }) {
       const near = target.distanceTo(earth.at) < d ? 1 - smoothstep(Math.log(d / earth.size), 2.2, 5) : 0;
-      return near ? north.set(0, 1, 0).lerp(fromEcliptic(bodyFrame('earth', date).pole), near).normalize() : null;
+      return near ? { up: fromEcliptic(bodyFrame('earth', date).pole), weight: near } : null;
     },
     arriving({ globe }, from) { // 接着地球视图画: 时间拨回现在, 朝着我们的是同一面
       setTime(new Date(), 1);
@@ -402,7 +403,7 @@ run(async () => {
     view.add({
       id: region.id, text: region.name, kind: 'region', priority: 2, position: sun.at, centred: region.id !== 'trojans',
       // 跑在木星前面 60° 的那一群
-      anchor: region.id === 'trojans' ? () => trojans.copy(jupiter.at).applyAxisAngle(north.set(0, 1, 0), Math.PI / 3) : onRing(radius),
+      anchor: region.id === 'trojans' ? () => trojans.copy(jupiter.at).applyAxisAngle(ECLIPTIC_NORTH, Math.PI / 3) : onRing(radius),
       visible: () => Boolean(belts) && radius * view.pixelsPerUnit(view.pose.distance) > 150 && radius * view.pixelsPerUnit(view.pose.distance) < 2600,
       view: () => distance, angle: () => ({ pitch: 0.75 }),
       card: () => ({ title: region.name, subtitle: `${region.kind} · ${region.en}`, text: region.text, facts: region.facts, wiki: region.wiki, note: '图上的每个点都是一颗已编号的真实天体，画的是其中较大的两万颗。' }),

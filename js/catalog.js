@@ -1,6 +1,7 @@
 // 地球以外能搜到、能点开、能飞过去的天体。各视图、搜索框、底部导航共用这一份。
 // 由 test/catalog.test.js 检查: 位置与 NED 一致、距离与红移自洽、不同视图不互相矛盾
 import { comovingDistance } from './astro.js';
+import { GALLERY } from './catalog-galaxies.js';
 import { EVENTS, MINOR, MOONS, PROBES, REGIONS, SOLAR } from './catalog-solar.js';
 
 export { EVENTS, MINOR, MOONS, PROBES, REGIONS, SOLAR };
@@ -149,18 +150,18 @@ export function localGroupEntry(galaxy) {
 export const VIRGO = [
   { id: 'localgroup', name: '本星系群', short: '本星系群', en: 'Local Group', kind: '我们在这里', ra: 0, dec: 0, d: 0, wiki: '本星系群', text: '银河系、仙女座星系和它们的一百多个小伙伴，在这张图上只是一个点。' },
   { id: 'virgo', name: '室女座星系团', short: '室女座星系团', en: 'Virgo Cluster', kind: '星系团 · 中心', ra: 187.706, dec: 12.391, d: 16.5, wiki: '室女座星系團', aliases: [], facts: [['离我们', '约 5,400 万光年'], ['星系', '1,300 个以上']], text: '整个超星系团的重心。连我们所在的本星系群，也在被它拉着走。' },
-  { id: 'm87', name: 'M87', short: 'M87', en: 'Virgo A', kind: '巨椭圆星系', ra: 187.7059, dec: 12.3911, d: 16.5, wiki: '室女A星系', aliases: ['室女A', 'NGC 4486', '黑洞照片'], facts: [['离我们', '约 5,400 万光年'], ['中心黑洞', '65 亿个太阳重']], text: '室女座星系团正中的巨无霸。2019 年公布的人类第一张黑洞照片，拍的就是它的中心。' },
-  { id: 'm81', name: 'M81 星系群', short: 'M81 群', en: 'M81 Group', kind: '星系群', ra: 148.888, dec: 69.065, d: 3.63, wiki: 'M81星系團', aliases: ['波德星系', 'M82', '雪茄星系'], facts: [['离我们', '约 1,200 万光年']], text: '波德星系 M81 和雪茄星系 M82 都在这里，是离我们最近的邻居群之一。' },
-  { id: 'cena', name: '半人马 A 星系群', short: '半人马 A 群', en: 'Centaurus A Group', kind: '星系群', ra: 201.365, dec: -43.019, d: 3.75, wiki: '半人馬座 A/M83星系團', aliases: ['半人马A', 'NGC 5128', 'M83'], facts: [['离我们', '约 1,200 万光年']], text: '半人马 A 是离我们最近的射电星系，中央黑洞正喷出上百万光年长的喷流。' },
-  { id: 'sculptor', name: '玉夫座星系群', short: '玉夫座群', en: 'Sculptor Group', kind: '星系群', ra: 11.888, dec: -25.288, d: 3.94, wiki: '玉夫座星系群', aliases: ['NGC 253', '银币星系'], facts: [['离我们', '约 1,300 万光年']], text: '最亮的成员是银币星系 NGC 253，正在剧烈地形成恒星。' },
-  { id: 'cvn', name: '猎犬座 I 星系群', short: '猎犬座 I 群', en: 'Canes Venatici I Group', kind: '星系群', ra: 192.72, dec: 41.12, d: 4.66, wiki: 'M94 Group', wikiLanguage: 'en', aliases: ['M94'], facts: [['离我们', '约 1,500 万光年']], text: '一群松散的小星系，最亮的是 M94。' },
-  { id: 'm101', name: 'M101 星系群', short: 'M101 群', en: 'M101 Group', kind: '星系群', ra: 210.802, dec: 54.349, d: 7.38, wiki: 'M101星系群', aliases: ['风车星系', 'M101'], facts: [['离我们', '约 2,400 万光年']], text: '风车星系 M101 正对着我们，是天上最完整漂亮的旋涡之一。2023 年这里爆发过一颗很亮的超新星。' },
+  { id: 'm81', name: 'M81 星系群', short: 'M81 群', en: 'M81 Group', kind: '星系群', ra: 148.888, dec: 69.065, d: 3.63, wiki: 'M81星系團', aliases: [], facts: [['离我们', '约 1,200 万光年']], text: '波德星系 M81 和雪茄星系 M82 都在这里，是离我们最近的邻居群之一。' },
+  { id: 'cena', name: '半人马 A 星系群', short: '半人马 A 群', en: 'Centaurus A Group', kind: '星系群', ra: 201.365, dec: -43.019, d: 3.75, wiki: '半人馬座 A/M83星系團', aliases: [], facts: [['离我们', '约 1,200 万光年']], text: '半人马 A 是离我们最近的射电星系，中央黑洞正喷出上百万光年长的喷流。' },
+  { id: 'sculptor', name: '玉夫座星系群', short: '玉夫座群', en: 'Sculptor Group', kind: '星系群', ra: 11.888, dec: -25.288, d: 3.94, wiki: '玉夫座星系群', aliases: [], facts: [['离我们', '约 1,300 万光年']], text: '最亮的成员是银币星系 NGC 253，正在剧烈地形成恒星。' },
+  { id: 'cvn', name: '猎犬座 I 星系群', short: '猎犬座 I 群', en: 'Canes Venatici I Group', kind: '星系群', ra: 192.72, dec: 41.12, d: 4.66, wiki: 'M94 Group', wikiLanguage: 'en', aliases: [], facts: [['离我们', '约 1,500 万光年']], text: '一群松散的小星系，最亮的是 M94。' },
+  { id: 'm101', name: 'M101 星系群', short: 'M101 群', en: 'M101 Group', kind: '星系群', ra: 210.802, dec: 54.349, d: 7.38, wiki: 'M101星系群', aliases: [], facts: [['离我们', '约 2,400 万光年']], text: '风车星系 M101 正对着我们，是天上最完整漂亮的旋涡之一。2023 年这里爆发过一颗很亮的超新星。' },
   { id: 'uma', name: '大熊座星系团', short: '大熊座团', en: 'Ursa Major Cluster', kind: '星系团', ra: 181.5, dec: 46.2, d: 17.4, wiki: '大熊座星系團', aliases: [], facts: [['离我们', '约 5,700 万光年']], text: '几乎全是旋涡星系，还没来得及抱成一团。' },
-  { id: 'n1023', name: 'NGC 1023 星系群', short: 'NGC 1023 群', en: 'NGC 1023 Group', kind: '星系群', ra: 40.1, dec: 39.063, d: 8.8, wiki: 'NGC 1023星系群', aliases: ['NGC 891'], facts: [['离我们', '约 3,000 万光年']], text: '侧面朝着我们的 NGC 891 也在这里，银河系从外面看大概就是那个样子。' },
-  { id: 'leo', name: '狮子座 I 星系群', short: '狮子座 I 群', en: 'Leo I (M96) Group', kind: '星系群', ra: 161.69, dec: 11.82, d: 10.4, wiki: 'M96星系群', aliases: ['M96', 'M95', 'M105'], facts: [['离我们', '约 3,400 万光年']], text: 'M95、M96、M105 三个梅西耶天体挤在一起。' },
-  { id: 'n4631', name: 'NGC 4631 星系群', short: 'NGC 4631 群', en: 'NGC 4631 Group', kind: '星系群', ra: 190.53, dec: 32.54, d: 7.38, wiki: 'NGC 4631', aliases: ['鲸鱼星系'], facts: [['离我们', '约 2,400 万光年']], text: '鲸鱼星系和曲棍球棒星系在这里互相拉扯。' },
+  { id: 'n1023', name: 'NGC 1023 星系群', short: 'NGC 1023 群', en: 'NGC 1023 Group', kind: '星系群', ra: 40.1, dec: 39.063, d: 8.8, wiki: 'NGC 1023星系群', aliases: [], facts: [['离我们', '约 3,000 万光年']], text: '侧面朝着我们的 NGC 891 也在这里，银河系从外面看大概就是那个样子。' },
+  { id: 'leo', name: '狮子座 I 星系群', short: '狮子座 I 群', en: 'Leo I (M96) Group', kind: '星系群', ra: 161.69, dec: 11.82, d: 10.4, wiki: 'M96星系群', aliases: [], facts: [['离我们', '约 3,400 万光年']], text: 'M95、M96、M105 三个梅西耶天体挤在一起，旁边不远就是狮子座三重星系。' },
+  { id: 'n4631', name: 'NGC 4631 星系群', short: 'NGC 4631 群', en: 'NGC 4631 Group', kind: '星系群', ra: 190.53, dec: 32.54, d: 7.38, wiki: 'NGC 4631', aliases: [], facts: [['离我们', '约 2,400 万光年']], text: '鲸鱼星系和曲棍球棒星系在这里互相拉扯。' },
   { id: 'n5033', name: 'NGC 5033 星系群', short: 'NGC 5033 群', en: 'NGC 5033 Group', kind: '星系群', ra: 198.36, dec: 36.59, d: 13.5, wiki: 'NGC 5033', aliases: [], text: '猎犬座方向的一小群旋涡星系。' },
   { id: 'virgow', name: '室女座 W 云', short: '室女座 W 云', en: 'Virgo W Cloud', kind: '背景星系云', ra: 185, dec: 6, d: 31.5, wiki: '室女座星系團', aliases: [], facts: [['离我们', '约 1 亿光年']], text: '看上去和室女座星系团叠在一起，其实远了将近一倍。' },
+  { id: 'fornax', name: '天炉座星系团', short: '天炉座团', en: 'Fornax Cluster', kind: '星系团 · 邻居', ra: 54.62, dec: -35.45, d: 20, wiki: '天炉座星系团', aliases: [], facts: [['离我们', '约 6,500 万光年']], text: '离我们第二近的大星系团，比室女座的小，却挤得更紧。它不属于室女座超星系团，是隔壁的邻居。' },
 ];
 
 // ── 拉尼亚凯亚 ────────────────────────────────────────────
@@ -221,6 +222,8 @@ const searchEntry = (scale, scaleName, weight) => (item) => ({
   keys: [item.name, item.en, item.short, ...(item.aliases || [])],
 });
 
+const NEAR_ENOUGH = new Set(['ngc300', 'ngc55']); // 这两个在本星系群的数据里已经有了, 搜索时只列一次
+
 /** 除本星系群 (数据在 JSON 里) 以外, 所有能直接跳过去的天体 */
 export function catalogSearchEntries() {
   return [
@@ -229,6 +232,7 @@ export function catalogSearchEntries() {
     ...[...MINOR, ...PROBES, ...REGIONS, ...EVENTS].map(searchEntry('solar', '太阳系', 0.8)),
     ...GALAXY.filter((item) => item.id !== 'sun').map(searchEntry('galaxy', '银河系', 0.9)),
     ...VIRGO.map(searchEntry('virgo-supercluster', '室女座超星系团', 0.7)),
+    ...GALLERY.filter(({ id }) => !NEAR_ENOUGH.has(id)).map(searchEntry('virgo-supercluster', '室女座超星系团', 0.8)),
     ...LANIAKEA.filter((item) => !['milkyway', 'virgo'].includes(item.id)).map(searchEntry('laniakea', '拉尼亚凯亚', 0.75)),
     ...OBSERVABLE.filter((item) => !['milkyway', 'laniakea'].includes(item.id)).map(searchEntry('observable', '可观测宇宙', 0.8)),
   ];

@@ -6,6 +6,7 @@ import { SHELL_KEYS, receive, send } from './protocol.js';
 import { SpanGesture, wheelSpan } from './span-gesture.js';
 import { flight, mix, nearestTurn, smooth } from './camera-path.js';
 import { referenceLinks, renderCard } from './card.js';
+import { createPace } from './pace.js';
 import { scaleById } from './scales.js';
 import { setViewport } from './view-kit.js';
 
@@ -25,7 +26,7 @@ const FOV = 50;
  *   source     数据来源, 显示在状态栏
  *   pitch      [最低, 最高] 俯仰角
  *   spin       (dx, dy) => void 自定义右键旋转
- *   up         (机位) => Vector3 画面的“上”, 默认 y 轴
+ *   up         (机位) => { up: 朝上的方向, weight: 0 (还是 y 轴朝上) – 1, soft: 快要顺着它看时不再跟着转 }
  *   frame      { toView, toSky, sun } 赤道坐标 ↔ 画面坐标 (只管方向), 以及太阳在画面里的位置 (默认原点)。
  *              给了它, 与隔壁尺度之间就按同样的方向、同样的实际距离交接, 看起来是同一个镜头
  *   arriving   (link, from) => ({ yaw, pitch, distance }) 自定义怎么接手; from: 'smaller' | 'larger'
@@ -185,8 +186,14 @@ export function createSpaceView(options) {
       target.y + distance * Math.sin(pitch),
       target.z + distance * Math.cos(yaw) * Math.cos(pitch),
     );
-    camera.up.copy(options.up?.(now) || UP);
+    camera.up.copy(UP);
     camera.lookAt(target);
+    const lean = options.up?.(now); // 把画面转一转, 让它指定的方向朝上
+    if (lean) {
+      camera.updateMatrixWorld();
+      const right = scratch.setFromMatrixColumn(camera.matrixWorld, 0).dot(lean.up), up = scratch.setFromMatrixColumn(camera.matrixWorld, 1).dot(lean.up);
+      camera.rotateZ(Math.atan2(-right, up) * lean.weight * (lean.soft ? Math.min(1, Math.hypot(right, up) * 4) : 1));
+    }
     camera.near = distance * 0.004;
     const width = container.clientWidth, height = container.clientHeight;
     if (shift) camera.setViewOffset(width, height, 0, shift * height, width, height);
@@ -242,8 +249,11 @@ export function createSpaceView(options) {
   function rotate(dx, dy) {
     if (options.spin) options.spin(dx, dy);
     else {
-      goal.yaw -= dx * 0.005;
-      goal.pitch = Math.max(pitchRange[0], Math.min(pitchRange[1], goal.pitch + dy * 0.005));
+      // 画面转过的时候, 手指往哪边拖, 东西就往哪边走
+      const m = camera.matrixWorld.elements, tilt = Math.hypot(m[1], m[5]);
+      const [sin, cos] = tilt > 0.05 ? [m[1] / tilt, m[5] / tilt] : [0, 1];
+      goal.yaw -= (dx * cos + dy * sin) * 0.005;
+      goal.pitch = Math.max(pitchRange[0], Math.min(pitchRange[1], goal.pitch + (dy * cos - dx * sin) * 0.005));
     }
     invalidate();
   }
@@ -374,8 +384,8 @@ export function createSpaceView(options) {
 
   function showCard(item) {
     if (!item.card) return;
-    const { title, subtitle, text, facts, wiki, wikiLanguage, actions, related, note } = item.card();
-    const card = { title, subtitle, text, facts, note, actions, related, links: wiki ? referenceLinks(wiki, title, wikiLanguage) : [] };
+    const { title, subtitle, text, facts, wiki, wikiLanguage, actions, related, note, links: more = [] } = item.card();
+    const card = { title, subtitle, text, facts, note, actions, related, links: [...(wiki ? referenceLinks(wiki, title, wikiLanguage) : []), ...(more || [])] };
     cardOpen = true;
     document.body.classList.add('has-card');
     if (EMBEDDED) tell('card', { id: item.id, card });
@@ -422,6 +432,16 @@ export function createSpaceView(options) {
     layoutLabels();
     renderer.render(scene, camera);
   }
+  // 显卡吃力时, 动的时候先画粗一点, 停下来再画清楚
+  const pace = createPace();
+  let level = 1, drawnAt = 0;
+  function sharpness(value) {
+    if (value === level) return;
+    level = value;
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2) * level);
+    setViewport(container.clientWidth, container.clientHeight, renderer.getPixelRatio());
+  }
+
   function loop(time) {
     if (!active) { running = false; return; }
     requestAnimationFrame(loop);
@@ -431,7 +451,16 @@ export function createSpaceView(options) {
     dirty = false;
     for (const task of frameTasks) changed = task(dt, now) || changed;
     changed = advance(dt) || changed;
-    if (!changed) return;
+    if (!changed) {
+      if (drawnAt && time - drawnAt > 140) {
+        drawnAt = 0;
+        pace.rest();
+        if (level < 1) { sharpness(1); draw(); }
+      }
+      return;
+    }
+    if (drawnAt) sharpness(pace.step(time - drawnAt));
+    drawnAt = time;
     draw();
     if (Math.abs(now.distance / reported - 1) > 0.004) {
       reported = now.distance;

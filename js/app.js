@@ -371,7 +371,7 @@ function nextPlace() {
   pickPlace(placeById(stroll[(at + 1) % stroll.length]));
 }
 
-function onLayer({ def, lit, state: status, day }) {
+function onLayer({ def, state: status, day }) {
   state.layer = def.id;
   $('#layer-current').textContent = def.name;
   const radio = $(`#layer-list input[value="${def.id}"]`);

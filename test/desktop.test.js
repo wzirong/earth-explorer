@@ -84,7 +84,7 @@ test('安全策略不许内联脚本, 页面里也确实没有', () => {
 });
 
 test('页面会连的外网地址, 安全策略都放行了', () => {
-  const linked = new Set(['wikipedia.org', 'baike.baidu.com', 'cloudless.eox.at']); // 只是超链接, 由系统浏览器打开
+  const linked = new Set(['wikipedia.org', 'baike.baidu.com', 'cloudless.eox.at', 'www.eso.org', 'esahubble.org', 'noirlab.edu', 'www.sdss.org', 'images.nasa.gov']); // 只是超链接, 由系统浏览器打开
   for (const file of sources) {
     for (const [, host] of read(file).matchAll(/['"`]https?:\/\/([\w.-]+)/g)) {
       if ([...linked].some((name) => host.endsWith(name))) continue;
@@ -99,8 +99,8 @@ test('安装包里不缺页面要用的文件, 也不带没用的', () => {
     const text = read(file);
     for (const [, name] of text.matchAll(/['"`(]((?:data|textures|css|js|cesium)\/[\w./-]+\.\w+|three\.min\.js|favicon\.png)['"`)?]/g)) wanted.add(name);
   }
-  // 行星贴图和三维模型的文件名是拼出来的, 上面找不到 (有没有缺的由 looks.test.js 检查)
-  for (const dir of ['textures/planets', 'models']) for (const name of readdirSync(path.join(ROOT, dir))) if (/\.(webp|glb)$/.test(name)) wanted.add(`${dir}/${name}`);
+  // 行星贴图、星系照片和三维模型的文件名是拼出来的, 上面找不到 (有没有缺的由 looks.test.js 和 gallery.test.js 检查)
+  for (const dir of ['textures/planets', 'textures/galaxies', 'models']) for (const name of readdirSync(path.join(ROOT, dir))) if (/\.(webp|glb)$/.test(name)) wanted.add(`${dir}/${name}`);
   for (const file of wanted) {
     assert.ok(existsSync(path.join(ROOT, file)), `${file} 不存在`);
     assert.ok(packed(file), `${file} 没有打进安装包`);

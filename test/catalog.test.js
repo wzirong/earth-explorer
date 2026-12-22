@@ -7,6 +7,7 @@ import {
 } from '../js/catalog.js';
 import { PLANET_IDS, equatorialToCartesian } from '../js/astro.js';
 import { buildIndex, search } from '../js/search.js';
+import { GALLERY } from '../js/catalog-galaxies.js';
 
 const read = (path) => JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'));
 const separation = (a, b) => {
@@ -45,7 +46,7 @@ test('同一个天体在不同视图里方向一致', () => {
   assert.ok(separation(attractor, LANIAKEA_ATTRACTOR) < 0.01);
   assert.ok(separation(find(OBSERVABLE, 'laniakea'), LANIAKEA_ATTRACTOR) < 0.01);
   assert.ok(separation(find(VIRGO, 'virgo'), find(LANIAKEA, 'virgo')) < 0.1);
-  assert.ok(separation(find(VIRGO, 'm87'), find(VIRGO, 'virgo')) < 0.1);
+  assert.ok(separation(find(GALLERY, 'm87'), find(VIRGO, 'virgo')) < 0.1);
 });
 
 test('每个星系群标签所在的位置, 数据里真的有一群星系', () => {

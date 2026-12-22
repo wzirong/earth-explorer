@@ -1,16 +1,14 @@
-"""本星系群四个大邻居的贴图: 从 NASA 的照片还原成“正对着看”的圆盘, 黑底
+"""仙女座星系和银河系的贴图: 从 NASA 的图还原成“正对着看”的圆盘, 黑底
 
     pip install numpy scipy pillow
-    python3 tools/build-galaxy-photos.py <放照片的目录> [星系...]
+    python3 tools/build-galaxy-photos.py <放照片的目录> [m31] [milkyway]
 
-照片 (公有领域, 署名 NASA/JPL-Caltech), 目录里没有就从 images.nasa.gov 下载:
+图 (公有领域, 署名 NASA/JPL-Caltech), 目录里没有就从 images.nasa.gov 下载:
     仙女座星系    PIA15416  星系演化探测器 GALEX, 紫外
-    三角座星系    PIA03033  GALEX, 紫外
-    大麦哲伦云    PIA07136  斯皮策望远镜, 红外
-    小麦哲伦云    PIA12485  斯皮策望远镜, 红外
+    银河系        PIA10748  按斯皮策望远镜的巡天画的示意图 (R. Hurt)
 
 输出的贴图: x 轴朝向长轴的方位角 PA 一端, y 轴朝向 PA + 90° 一端, 与天上看到的左右一致。
-半径 (千秒差距) 和倾角写在 js/views/local-group.js 里, 改这里时要一起改。
+仙女座星系的半径和倾角写在 js/catalog-galaxies.js 里, 改这里时要一起改。其余星系的照片见 build-gallery.py
 """
 import math
 import pathlib
@@ -31,12 +29,6 @@ GALAXIES = {
     'm31': dict(photo='PIA15416', size=1536, centre=(4694, 3503), arcsec=1.5, angle=28.5, radius=106, incl=77, dark=(20, 20, 38), gain=1.2,
                 stars=26, fade=(0.8, 1), bulge=15, soften=1.2, quality=88,
                 erase=[(3737, 3345, 110), (2068, 5496, 420), (2160, 5390, 260)]),  # M32 (它在图上另有自己的位置) 和一颗很亮的蓝色前景星
-    'm33': dict(photo='PIA03033', size=1024, centre=(1444, 1422), arcsec=1.5, angle=113, radius=34, incl=54, dark=8, gain=1.05,
-                stars=30, fade=(0.88, 1), bulge=0, soften=0.6, quality=88, erase=[(1574, 2077, 60), (1693, 726, 55)]),
-    'lmc': dict(photo='PIA07136', size=1024, centre=(3000, 3000), arcsec=4.42, angle=203, radius=221, incl=30, dark=34, gain=1.25,
-                stars=None, fade=(0.62, 0.99), bulge=0, soften=0, quality=84, erase=[]),
-    'smc': dict(photo='PIA12485', size=1024, centre=(3150, 3350), arcsec=2.0, angle=0, radius=112, incl=0, dark=30, gain=1.2,
-                stars=None, fade=(0.5, 0.98), bulge=0, soften=0, quality=84, erase=[]),
 }
 
 
@@ -63,6 +55,23 @@ def without_stars(rgb, strength):
     star = ndimage.binary_fill_holes(ndimage.binary_dilation(star, iterations=5))
     cover = np.clip(ndimage.gaussian_filter(star.astype(np.float32), 2.0) * 1.6, 0, 1)[..., None]
     return rgb * (1 - cover) + base * cover
+
+
+def milkyway(folder):
+    """银河系的盘面: 形状和色调用仓库里已经调好的那张 (data/galaxy_disk.png, 1280 像素), 细节从 NASA 的原图 (PIA10748, 5600 像素) 里补"""
+    toned = np.asarray(Image.open(OUT.parent.parent / 'data' / 'galaxy_disk.png').convert('RGBA'), np.float32)
+    original = photo('PIA10748', folder).convert('RGB')
+    big = 3072
+    grow = lambda a: np.dstack([np.asarray(Image.fromarray(a[..., c]).resize((big, big), Image.BICUBIC)) for c in range(a.shape[2])])
+    sharp = np.asarray(original.resize((big, big), Image.LANCZOS), np.float32) + 4
+    same = np.asarray(original.resize(toned.shape[1::-1], Image.LANCZOS), np.float32) + 4  # 缩到同样大小, 两张的内容逐像素对得上
+    detail = np.clip(sharp / np.maximum(grow(same), 1), 0.35, 2.6)
+    out = np.clip(grow(toned), 0, 255)
+    out[..., :3] = np.clip(out[..., :3] * detail, 0, 255)
+    picture = Image.fromarray(np.round(out).astype(np.uint8), 'RGBA')
+    for size, name in ((big, 'milkyway'), (1536, 'milkyway-small')):
+        picture.resize((size, size), Image.LANCZOS).save(OUT / f'{name}.webp', quality=84, method=4)
+        print(name, size, (OUT / f'{name}.webp').stat().st_size // 1024, 'KB')
 
 
 def build(name, folder):
@@ -131,5 +140,8 @@ def build(name, folder):
 
 if __name__ == '__main__':
     where = pathlib.Path(sys.argv[1]).resolve()
-    for each in sys.argv[2:] or GALAXIES:
-        build(each, where)
+    for each in sys.argv[2:] or [*GALAXIES, 'milkyway']:
+        if each == 'milkyway':
+            milkyway(where)
+        else:
+            build(each, where)

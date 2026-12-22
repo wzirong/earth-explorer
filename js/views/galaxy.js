@@ -2,10 +2,11 @@
 import { GALAXY, GALAXY_ARMS, SUN_TO_CENTRE } from '../catalog.js';
 import { h } from '../dom.js';
 import { loadGalaxies } from '../galaxy-field.js';
-import { LOOK, PICTURE, PICTURE_RADIUS, TILT, TURN, fromGalaxyView, toDisc, toGalaxyView } from '../milkyway.js';
+import { galaxyDisc } from '../galaxy-disc.js';
+import { LOOK, PICTURE, PICTURE_RADIUS, SHAPE, TILT, TURN, fromGalaxyView, toDisc, toGalaxyView } from '../milkyway.js';
 import { LIGHT_YEAR, formatCount } from '../scales.js';
 import { createSpaceView, run } from '../space-view.js';
-import { dots, photoDisc, ribbon } from '../view-kit.js';
+import { dots, ribbon } from '../view-kit.js';
 
 const { THREE } = window;
 const GALACTIC_YEAR = 2.25e8; // 太阳绕银心一圈
@@ -48,14 +49,14 @@ run(async () => {
   scene.add(frame);
 
   // ── 盘面 ────────────────────────────────────────────────
-  const picture = photoDisc(PICTURE_RADIUS);
+  const picture = galaxyDisc(PICTURE_RADIUS, SHAPE);
   picture.rotation.x = -Math.PI / 2;
   disc.add(picture);
-  const image = await Promise.race([picture.wear(PICTURE), new Promise((_, reject) => { setTimeout(() => reject(new Error('盘面贴图加载超时')), 20000); })]);
-  if (!image) throw new Error('盘面贴图没有下载下来');
+  const loaded = await Promise.race([picture.wear(PICTURE), new Promise((_, reject) => { setTimeout(() => reject(new Error('盘面贴图加载超时')), 20000); })]);
+  if (!loaded) throw new Error('盘面贴图没有下载下来');
 
   // 沿着图上的旋臂撒一层恒星, 走近了盘面才有厚度、有细节
-  const stars = scatter(image, 9000);
+  const stars = scatter(await createImageBitmap(await (await fetch(PICTURE)).blob(), { resizeWidth: 256, resizeHeight: 256, resizeQuality: 'medium' }), 9000);
   disc.add(stars);
   function scatter(source, count) {
     const n = 256;

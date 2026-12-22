@@ -1,7 +1,10 @@
 // 银河系盘面在天上的朝向。银河系和本星系群两个视图共用, 从一个穿到另一个时, 盘面的样子对得上
 import { fromGalactic, toGalactic } from './astro.js';
 
-export const PICTURE = 'data/galaxy_disk.png';
+const COARSE = globalThis.matchMedia?.('(pointer: coarse)').matches; // 手机用小一号的
+export const PICTURE = COARSE ? 'textures/galaxies/milkyway-small.webp' : 'textures/galaxies/milkyway.webp';
+// 薄盘的标高约 1,000 光年, 中间的核球和棒鼓起来四五千光年, 都以贴图半径计
+export const SHAPE = { thick: 0.0085, bulge: [0.034, 0.13], dust: 26 };
 export const PICTURE_RADIUS = 69.8; // 千光年, 贴图的半宽: 按图上太阳到银心 26.7 千光年定出来的
 
 /** 赤道坐标 → 盘面坐标: y 朝北银极, z 从银心朝太阳 (贴图的下方), x 朝银经 270° (贴图的右方) */

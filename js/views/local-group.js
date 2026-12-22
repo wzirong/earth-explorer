@@ -1,26 +1,21 @@
 // 本星系群: 1 单位 = 100 万秒差距 (326 万光年)。102 个星系都在真实位置上, 大小、形状和倾角也是真的
-import { discBasis, equatorialToCartesian } from '../astro.js';
+import { equatorialToCartesian } from '../astro.js';
 import { SUN_TO_CENTRE, localGroupEntry } from '../catalog.js';
+import { GALLERY, NEIGHBOURS, photoNote } from '../catalog-galaxies.js';
 import { starCloud } from '../star-cloud.js';
 import { h } from '../dom.js';
+import { galaxyDisc } from '../galaxy-disc.js';
 import { MPC, REACH, galaxyDots, loadGalaxies } from '../galaxy-field.js';
-import { PICTURE, PICTURE_RADIUS, fromDisc, fromGalaxyView } from '../milkyway.js';
+import { PICTURE, PICTURE_RADIUS, SHAPE, fromDisc, fromGalaxyView } from '../milkyway.js';
+import { createPortraits } from '../portraits.js';
 import { createSpaceView, loadJson, run } from '../space-view.js';
-import { dots, fromSky, photoDisc, ribbon, toSky } from '../view-kit.js';
+import { dots, fromSky, ribbon, toSky } from '../view-kit.js';
 
 const { THREE } = window;
 const KLY = 1 / 3261.56; // 千光年 → 百万秒差距
 
 const FAMILIES = [['mw', '银河系和它的卫星'], ['m31', '仙女座星系和它的卫星'], ['field', '独立的星系']];
 
-// 有照片的盘星系: 照片由 tools/build-galaxy-photos.py 还原成正面。半径 kpc, 倾角与长轴方位角: 度
-const DISCS = {
-  m31: { photo: 'textures/galaxies/m31.webp', radius: 24.1, incl: 77, pa: 38, see: 0.075 },
-  m33: { photo: 'textures/galaxies/m33.webp', radius: 8, incl: 54, pa: 23, see: 0.027 },
-  lmc: { photo: 'textures/galaxies/lmc.webp', radius: 3.28, incl: 30, pa: 139, see: 0.0115 },
-};
-// 小麦哲伦云没有盘, 照片永远正对镜头。其余没有照片的按实测的大小和扁度画成星团 (js/star-cloud.js)
-const SMC = { photo: 'textures/galaxies/smc.webp', radius: 2.09, see: 0.009 };
 const PRIORITY = { milkyway: 20, m31: 19, m33: 15, lmc: 12, smc: 11, ic10: 9, ngc6822: 8, ic1613: 8, m110: 7, m32: 6 };
 
 run(async () => {
@@ -29,16 +24,18 @@ run(async () => {
   // 靠近银河系时, 画面的“上”与银河系视图一致, 盘面才对得上; 退远后换成超银道的北极
   const galaxyUp = fromSky(fromGalaxyView({ x: 0, y: 1, z: 0 }));
   const { smoothstep } = THREE.MathUtils;
-  const blend = new THREE.Vector3();
 
+  let portraits = null;
   const view = createSpaceView({
     scale: 'localgroup', metres: MPC, limits: [1e-4, REACH.localgroup], reach: 4, gateway: 'milkyway',
     home: { target: [0.33, 0.05, 0.15], distance: 2.1, yaw: -0.42, pitch: 0.3 },
-    source: '位置 McConnachie 2012（102 个星系），照片 NASA/JPL-Caltech',
+    source: '位置 McConnachie 2012（102 个星系），照片出处见各自的卡片',
     frame: { toView: fromSky, toSky },
-    up({ target, distance }) {
+    up(pose) {
+      const { target, distance } = pose;
       const near = target.distanceTo(centre) < distance ? 1 - smoothstep(Math.log(distance), Math.log(0.3), Math.log(1.6)) : 0;
-      return near ? blend.set(0, 1, 0).lerp(galaxyUp, near).normalize() : null;
+      const other = portraits?.up(pose);
+      return other && other.weight > near ? other : near ? { up: galaxyUp, weight: near } : null;
     },
     arriving({ turned = 0 }, from) {
       if (from === 'smaller') milkyway.quaternion.copy(level).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -turned));
@@ -49,40 +46,30 @@ run(async () => {
 
   // ── 星系的照片 ──────────────────────────────────────────
   const facing = (x, y, z) => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
-  const portraits = [];
-  function portrait(mesh, path, at, radius) {
-    mesh.position.copy(at);
-    scene.add(mesh);
-    portraits.push({ mesh, path, at, radius });
-    return mesh;
-  }
   const along = (vector) => fromSky(fromDisc(vector));
   const level = facing(along({ x: 1, y: 0, z: 0 }), along({ x: 0, y: 0, z: -1 }), along({ x: 0, y: 1, z: 0 }));
-  const milkyway = portrait(photoDisc(PICTURE_RADIUS * KLY), PICTURE, centre, 50 * KLY);
+  const milkyway = galaxyDisc(PICTURE_RADIUS * KLY, SHAPE);
+  milkyway.position.copy(centre);
   milkyway.quaternion.copy(level);
+  scene.add(milkyway);
 
   const entries = galaxies.map((galaxy) => {
     const entry = localGroupEntry(galaxy);
     return { ...entry, at: entry.id === 'milkyway' ? centre : fromSky(galaxy) };
   });
   const byId = new Map(entries.map((entry) => [entry.id, entry]));
-  const views = new Map(); // 看它时的机位
-  for (const [id, { photo, radius, incl, pa, see }] of Object.entries(DISCS)) {
+  portraits = createPortraits(view);
+  for (const near of GALLERY) if (byId.has(near.id)) NEIGHBOURS[near.id] = near; // 刚出本星系群边界的两个
+  for (const [id, photo] of Object.entries(NEIGHBOURS)) {
     const { galaxy, at } = byId.get(id);
-    const { u, v, normal } = Object.fromEntries(Object.entries(discBasis(galaxy.ra, galaxy.dec, pa, incl)).map(([name, axis]) => [name, fromSky(axis)]));
-    portrait(photoDisc(radius / 1000, { clear: true }), photo, at, radius * 0.85 / 1000).quaternion.copy(facing(u, v, normal));
-    views.set(id, { see, angle: normal.clone().multiplyScalar(Math.cos(0.9)).addScaledVector(v, -Math.sin(0.9)) }); // 从法线倾斜约 50° 看
+    portraits.add({ ...photo, id, ra: galaxy.ra, dec: galaxy.dec }, at);
   }
-  const smc = portrait(photoDisc(SMC.radius / 1000, { clear: true }), SMC.photo, byId.get('smc').at, SMC.radius * 0.6 / 1000);
-  views.set('smc', { see: SMC.see });
 
   const clouds = [];
   const lightYear = KLY / 1000;
   for (const entry of entries) {
-    if (portraits.some(({ at }) => at === entry.at)) continue;
-    const half = (entry.galaxy.half || 900) * lightYear;
-    clouds.push({ entry, half, cloud: null });
-    views.set(entry.id, { see: half * 11 });
+    if (entry.id === 'milkyway' || NEIGHBOURS[entry.id]) continue;
+    clouds.push({ entry, half: (entry.galaxy.half || 900) * lightYear, cloud: null });
   }
 
   // ── 星系的点, 以及拴着卫星星系的细线 ────────────────────
@@ -120,35 +107,32 @@ run(async () => {
   // ── 点得到的东西 ────────────────────────────────────────
   for (const entry of entries) {
     const { id, at, dot, galaxy, wiki } = entry;
-    const seen = views.get(id);
-    const radius = portraits.find((each) => each.at === at)?.radius || clouds.find((each) => each.entry === entry)?.half * 1.5;
+    const photo = portraits.all.get(id), half = clouds.find((each) => each.entry === entry)?.half;
+    const see = photo?.see ?? half * 11, credit = NEIGHBOURS[id] && photoNote(NEIGHBOURS[id]);
     view.add({
       id, text: id === 'milkyway' ? '银河系 · 我们在这里' : entry.short || entry.name,
       kind: id === 'milkyway' ? 'here' : id === 'm31' ? 'major' : wiki ? '' : 'minor',
-      priority: PRIORITY[id] || (wiki ? 5 : 2 - galaxy.d * 0.2), position: at, dot, radius,
-      nearest: id === 'milkyway' ? 800 * KLY : seen.see * 0.35,
-      view: id === 'milkyway' ? 0.32 : seen.see,
+      priority: PRIORITY[id] || (wiki ? 5 : 2 - galaxy.d * 0.2), position: at, dot, radius: id === 'milkyway' ? 50 * KLY : photo ? photo.radius * 0.8 : half * 1.5,
+      nearest: id === 'milkyway' ? 800 * KLY : see * 0.35,
+      view: id === 'milkyway' ? 0.32 : see,
       visible: wiki ? null : ({ distance }) => distance < 1.9,
-      angle: seen?.angle ? () => view.anglesOf(seen.angle) : null,
+      angle: photo?.angle ? () => view.anglesOf(photo.angle) : null,
       card: () => ({
         title: entry.name, subtitle: `${entry.kind}${entry.en && entry.en !== entry.name ? ` · ${entry.en}` : ''}`,
         text: entry.text, facts: entry.facts, wiki, wikiLanguage: entry.wikiLanguage,
-        note: { m31: '紫外照片，星系演化探测器 GALEX。已按 77° 的倾角还原成立体的盘。', m33: '紫外照片，星系演化探测器 GALEX。', lmc: '红外照片，斯皮策太空望远镜。粉色是尘埃，蓝色是年老的恒星。', smc: '红外照片，斯皮策太空望远镜。' }[id],
+        note: credit?.note, links: credit && [credit.source],
         actions: id === 'milkyway' ? [{ label: '进入银河系', scale: 'galaxy' }] : null,
       }),
     });
   }
 
   view.beforeDraw(({ distance }, camera) => {
-    smc.quaternion.copy(camera.quaternion);
-    for (const { mesh, path, at, radius } of portraits) {
-      const across = 2 * radius * view.pixelsPerUnit(camera.position.distanceTo(at));
-      if (across > 2.5) mesh.wear(path);
-      const entry = entries.find((each) => each.at === at);
-      const shown = mesh.material.uniforms.map.value ? smoothstep(across, entry.dot * 0.6, entry.dot * 2) : 0;
-      mesh.fade(shown);
-      marks.set(entry.index, at, null, null, 1 - shown);
-    }
+    const across = 100 * KLY * view.pixelsPerUnit(camera.position.distanceTo(centre));
+    const shown = milkyway.worn() ? smoothstep(across, byId.get('milkyway').dot * 0.6, byId.get('milkyway').dot * 2) : 0;
+    milkyway.fade(shown);
+    marks.set(byId.get('milkyway').index, centre, null, null, 1 - shown);
+    portraits.update(camera);
+    for (const { id, at, shown: seen } of portraits.all.values()) marks.set(byId.get(id).index, at, null, null, 1 - seen);
     for (const each of clouds) {
       const { entry, half } = each;
       const across = 2 * half * view.pixelsPerUnit(camera.position.distanceTo(entry.at));
