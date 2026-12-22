@@ -22,9 +22,9 @@ export function rgb(colour) {
 /**
  * 一批圆点。count 个, 用返回的 set(i, {x,y,z}, 颜色, 直径像素, 不透明度) 填
  * options.world: 直径改用世界单位, 近大远小, 屏幕上限制在 [min, max] 像素
- * options.sky:   贴在无穷远处, 只跟着相机转, 不跟着相机走
+ * options.sky:   贴在无穷远处, 只跟着相机转, 不跟着相机走; 会被近处的天体挡住
  */
-export function dots(count, { world = false, min = 1.2, max = 60, sky = false, depth = !sky, additive = false } = {}) {
+export function dots(count, { world = false, min = 1.2, max = 60, sky = false, depth = true, additive = false } = {}) {
   const geometry = new THREE.BufferGeometry();
   const position = new Float32Array(count * 3);
   const tint = new Float32Array(count * 4);
@@ -41,7 +41,7 @@ export function dots(count, { world = false, min = 1.2, max = 60, sky = false, d
       void main() {
         vec4 seen = ${sky ? 'vec4(mat3(viewMatrix) * mat3(modelMatrix) * position, 1.0)' : 'modelViewMatrix * vec4(position, 1.0)'};
         gl_Position = projectionMatrix * seen;
-        ${sky ? 'gl_Position.z = gl_Position.w * 0.99999;' : ''}
+        ${sky ? 'gl_Position.z = gl_Position.w;' : ''}
         float wanted = scale * ${world ? 'size * projectionMatrix[1][1] * viewport.y * 0.5 / max(-seen.z, 1e-9) / ratio' : 'size'};
         float shown = clamp(wanted, least, most);
         // 小于下限的点保持下限大小, 改用变淡来表示, 不会忽闪

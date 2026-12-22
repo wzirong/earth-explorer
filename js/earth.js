@@ -1,6 +1,7 @@
 // 地球视图: Cesium 地球 + NASA 影像 + 城市、边界、晨昏线、时区
 import { equatorialToCartesian, subsolarPoint, terminator, wrapDegrees } from './astro.js';
 import { LabelLayer } from './labels.js';
+import { coarsen } from './outline.js';
 import { EARTH_HEIGHT, apparentSize, homeDistance } from './globe-handover.js';
 import { dayBefore, dayText, layerById, resolveDay, tileUrl } from './gibs.js';
 import { cityWeight } from './search.js';
@@ -148,7 +149,9 @@ export function createEarth(container, on) {
   }
 
   // ── 边界、晨昏线、时区 ──────────────────────────────────
-  const lines = {};
+  // 每组边界线备三份, 镜头低于 below 米时用哪一份。tolerance、islet 见 outline.js
+  const DETAIL = [{ below: 1.5e6 }, { below: 7e6, tolerance: 0.03, islet: 0.06 }, { below: Infinity, tolerance: 0.12, islet: 0.3 }];
+  const lines = {}; // 名字 → { on: 要不要画, drawn: 正在画的是哪一份, batches: 三份 }
 
   function lineBatch(paths, css, alpha, width) {
     const color = Cesium.ColorGeometryInstanceAttribute.fromColor(colour(css, alpha));
@@ -164,23 +167,44 @@ export function createEarth(container, on) {
     }));
   }
 
+  function lineSet(paths, css, alpha, width) {
+    const batches = DETAIL.map(({ tolerance, islet }) => {
+      const { lines: outline, islets } = tolerance ? coarsen(paths, tolerance, islet) : { lines: paths, islets: [] };
+      const specks = scene.primitives.add(new Cesium.PointPrimitiveCollection());
+      for (const [lon, lat] of islets) specks.add({ position: Cesium.Cartesian3.fromDegrees(lon, lat, 1000), pixelSize: 1.5, color: colour(css, alpha) });
+      return { outline: lineBatch(outline, css, alpha, width), specks };
+    });
+    return { on: false, drawn: -1, batches };
+  }
+
   async function loadBorders() {
     const response = await fetch('data/borders.json');
     if (!response.ok) throw new Error(`borders ${response.status}`);
     const { land, coast, china } = await response.json();
-    lines.land = lineBatch(land, '#ffffff', 0.34, 1);
-    lines.china = lineBatch(china, '#ffffff', 0.5, 1.2);
-    lines.coast = lineBatch(coast, '#9fd8f0', 0.5, 1);
+    lines.land = lineSet(land, '#ffffff', 0.34, 1);
+    lines.china = lineSet(china, '#ffffff', 0.5, 1.2);
+    lines.coast = lineSet(coast, '#9fd8f0', 0.5, 1);
     refreshLineStyle();
   }
 
   // 影像本身就看得出海岸线, 只有数据图层和纯色地球才需要描出来
   function refreshLineStyle() {
     if (!lines.land) return;
-    lines.land.show = options.borders;
-    lines.china.show = options.borders;
-    lines.coast.show = options.borders && (layer.overlay || layer.id === 'none');
+    lines.land.on = options.borders;
+    lines.china.on = options.borders;
+    lines.coast.on = options.borders && (Boolean(layer.overlay) || layer.id === 'none');
     scene.requestRender();
+  }
+
+  /** 每画一帧前: 按镜头高低换用粗细合适的一份。新的那份还没准备好时, 旧的先顶着, 线不会闪一下 */
+  function pickDetail() {
+    const { height } = camera.positionCartographic;
+    const level = DETAIL.findIndex(({ below }) => height < below);
+    for (const set of Object.values(lines)) {
+      if (set.batches[level].outline.ready) set.drawn = level;
+      set.batches.forEach(({ outline, specks }, i) => { outline.show = set.on && (i === level || i === set.drawn); specks.show = set.on && i === level; });
+      if (set.on && set.drawn !== level) scene.requestRender();
+    }
   }
 
   const moving = scene.primitives.add(new Cesium.PolylineCollection());
@@ -395,7 +419,7 @@ export function createEarth(container, on) {
     atLimit: (direction) => direction > 0 && camera.positionCartographic.height >= MAX_HEIGHT * 0.97, onExit: on.exit,
   });
 
-  scene.preRender.addEventListener(() => { fadeNight(); layoutLabels(); });
+  scene.preRender.addEventListener(() => { fadeNight(); pickDetail(); layoutLabels(); });
   scene.postRender.addEventListener(() => {
     report();
     if (pointedFrom && !camera.positionWC.equalsEpsilon(pointedFrom, 0, 1)) unpoint();
