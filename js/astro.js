@@ -2,6 +2,7 @@
 
 const RAD = Math.PI / 180;
 const DAY_MS = 86400000;
+export const AU_KM = 149597870.7;
 
 export const julianDate = (date) => date.getTime() / DAY_MS + 2440587.5;
 const centuriesSinceJ2000 = (date) => (julianDate(date) - 2451545) / 36525;
@@ -53,20 +54,92 @@ function pointOnOrbit({ a, e, I, node, peri }, E) {
   };
 }
 
-/** 行星在某一时刻的日心黄道坐标 (AU, J2000) */
-export function planetPosition(id, date) {
-  const orbit = elementsAt(id, date);
+function solveKepler(orbit) {
   let E = orbit.M + orbit.e * Math.sin(orbit.M);
   for (let i = 0; i < 8; i++) { // 牛顿法解开普勒方程 M = E − e·sin E
     E -= (E - orbit.e * Math.sin(E) - orbit.M) / (1 - orbit.e * Math.cos(E));
   }
-  return pointOnOrbit(orbit, E);
+  return E;
+}
+
+/** 行星在某一时刻的日心黄道坐标 (AU, J2000) */
+export function planetPosition(id, date) {
+  const orbit = elementsAt(id, date);
+  return pointOnOrbit(orbit, solveKepler(orbit));
+}
+
+/** 行星走到 orbitPath 的哪里了, 0–1 */
+export function orbitPhase(id, date) {
+  const turns = solveKepler(elementsAt(id, date)) / (2 * Math.PI);
+  return turns - Math.floor(turns);
 }
 
 /** 整条椭圆轨道, 首尾相接 */
 export function orbitPath(id, date, segments = 256) {
   const orbit = elementsAt(id, date);
   return Array.from({ length: segments + 1 }, (_, i) => pointOnOrbit(orbit, (i / segments) * 2 * Math.PI));
+}
+
+/** 月球相对地球的黄道坐标 (AU, J2000)。《天文年历》低精度公式, 误差约 0.3° */
+export function moonPosition(date) {
+  const T = centuriesSinceJ2000(date);
+  const sin = (a, b) => Math.sin((a + b * T) * RAD), cos = (a, b) => Math.cos((a + b * T) * RAD);
+  const longitude = 218.32 + 481267.881 * T + 6.29 * sin(135, 477198.87) - 1.27 * sin(259.3, -413335.36) + 0.66 * sin(235.7, 890534.22)
+    + 0.21 * sin(269.9, 954397.74) - 0.19 * sin(357.5, 35999.05) - 0.11 * sin(186.5, 966404.03) - 1.397 * T; // 末项: 岁差, 换回 J2000
+  const latitude = 5.13 * sin(93.3, 483202.02) + 0.28 * sin(228.2, 960400.89) - 0.28 * sin(318.3, 6003.15) - 0.17 * sin(217.6, -407332.21);
+  const parallax = 0.9508 + 0.0518 * cos(135, 477198.87) + 0.0095 * cos(259.3, -413335.36) + 0.0078 * cos(235.7, 890534.22) + 0.0028 * cos(269.9, 954397.74);
+  const d = 6378.14 / Math.sin(parallax * RAD) / AU_KM;
+  const l = longitude * RAD, b = latitude * RAD;
+  return { x: d * Math.cos(b) * Math.cos(l), y: d * Math.cos(b) * Math.sin(l), z: d * Math.sin(b) };
+}
+
+// ── 自转 ──────────────────────────────────────────────────
+// IAU 制图坐标工作组: 北极的赤经赤纬 (度), 本初子午线的角度和每天转过的度数
+const ROTATION = {
+  sun: [286.13, 63.87, 84.176, 14.1844], mercury: [281.0103, 61.4155, 329.5988, 6.1385108], venus: [272.76, 67.16, 160.2, -1.4813688],
+  earth: [0, 90, 190.147, 360.9856235], moon: [269.9949, 66.5392, 38.3213, 13.17635815], mars: [317.68143, 52.8865, 176.63, 350.89198226],
+  jupiter: [268.056595, 64.495303, 284.95, 870.536], saturn: [40.589, 83.537, 38.9, 810.7939024], uranus: [257.311, -15.175, 203.81, -501.1600928],
+  neptune: [299.36, 43.46, 249.978, 541.1397757], pluto: [132.993, -6.163, 302.695, 56.3625225],
+};
+export const spinRate = (id) => ROTATION[id][3]; // 度/天, 负数是反着转
+
+/** 赤道直角坐标 → 黄道直角坐标 (J2000) */
+export function toEcliptic({ x, y, z }) {
+  const c = Math.cos(23.4392911 * RAD), s = Math.sin(23.4392911 * RAD);
+  return { x, y: y * c + z * s, z: -y * s + z * c };
+}
+
+/**
+ * 天体此刻的朝向, 用黄道坐标系里的三个单位向量表示: 本初子午线、东经 90°、北极。
+ * turn 可以直接指定转过的角度 (度), 用来在快进时限制转速
+ */
+export function bodyFrame(id, date, turn = null) {
+  const [ra, dec, w0, rate] = ROTATION[id];
+  const days = julianDate(date) - 2451545;
+  // 月球永远把同一面朝着地球; 平均公式差几度, 直接按它此刻的位置算
+  if (id === 'moon' && turn === null) {
+    const m = moonPosition(date);
+    const r = Math.hypot(m.x, m.y, m.z);
+    const toEarth = { x: -m.x / r, y: -m.y / r, z: -m.z / r };
+    const pole = toEcliptic(equatorialToCartesian(ra, dec));
+    const east = normalise(cross(pole, toEarth));
+    return { prime: toEarth, east, pole: cross(toEarth, east) };
+  }
+  const w = ((turn ?? w0 + rate * days) % 360) * RAD;
+  const pole = equatorialToCartesian(ra, dec);
+  const node = { x: -Math.sin(ra * RAD), y: Math.cos(ra * RAD), z: 0 }; // 天体赤道与地球赤道的交点
+  const side = cross(pole, node);
+  const mix = (a, b) => toEcliptic({ x: node.x * a + side.x * b, y: node.y * a + side.y * b, z: node.z * a + side.z * b });
+  return { prime: mix(Math.cos(w), Math.sin(w)), east: mix(-Math.sin(w), Math.cos(w)), pole: toEcliptic(pole) };
+}
+const cross = (a, b) => ({ x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x });
+const dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
+const normalise = (a) => { const r = Math.hypot(a.x, a.y, a.z); return { x: a.x / r, y: a.y / r, z: a.z / r }; };
+
+/** 天体表面哪个地方正对着 direction 这个方向 → { lat, lon }, 东经为正 */
+export function facing(frame, direction) {
+  const d = normalise(direction);
+  return { lat: Math.asin(Math.max(-1, Math.min(1, dot(d, frame.pole)))) / RAD, lon: Math.atan2(dot(d, frame.east), dot(d, frame.prime)) / RAD };
 }
 
 export const distance = (p, q = { x: 0, y: 0, z: 0 }) => Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z);

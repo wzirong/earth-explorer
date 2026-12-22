@@ -1,6 +1,7 @@
 // 地球视图: Cesium 地球 + NASA 影像 + 城市、边界、晨昏线、时区
 import { equatorialToCartesian, subsolarPoint, terminator, wrapDegrees } from './astro.js';
 import { LabelLayer } from './labels.js';
+import { apparentSize, homeDistance } from './globe-handover.js';
 import { dayBefore, dayText, layerById, resolveDay, tileUrl } from './gibs.js';
 import { cityWeight } from './search.js';
 import { loadStars, starColour, starLook } from './stars.js';
@@ -228,7 +229,7 @@ export function createEarth(container, on) {
 
   // ── 城市 ────────────────────────────────────────────────
   const points = scene.primitives.add(new Cesium.PointPrimitiveCollection());
-  const labels = new LabelLayer(container, (id) => cityById.has(id) && on.pick(cityById.get(id)));
+  const labels = new LabelLayer(container);
   const cityById = new Map();
   let cities = [];
   let region = REGIONS[0];
@@ -316,8 +317,7 @@ export function createEarth(container, on) {
 
   /** 整个地球刚好放得下的高度, 竖屏手机上要退得更远 */
   function homeHeight() {
-    const half = Math.min(camera.frustum.fovy / 2, halfWidth());
-    return Math.min(MAX_HEIGHT * 0.8, EARTH_RADIUS / Math.sin(half * 0.74) - EARTH_RADIUS);
+    return Math.min(MAX_HEIGHT * 0.8, EARTH_RADIUS * (homeDistance(container.clientWidth / container.clientHeight) - 1));
   }
 
   function flyTo({ lat, lon, height }, seconds = 1.8) {
@@ -360,6 +360,8 @@ export function createEarth(container, on) {
   // ── 点击与悬停 ──────────────────────────────────────────
   const handler = new Cesium.ScreenSpaceEventHandler(scene.canvas);
   const cityAt = (position, reach) => {
+    const labelled = cityById.get(labels.hit(position.x, position.y));
+    if (labelled) return labelled;
     const id = scene.pick(position, reach, reach)?.id;
     return id?.zh ? id : null;
   };
@@ -376,6 +378,7 @@ export function createEarth(container, on) {
       hoverFrame = 0;
       const city = cityAt(at, 9);
       scene.canvas.style.cursor = city ? 'pointer' : '';
+      labels.mark('hot', city?.id);
       on.hover(city, at.x, at.y);
     });
   }, Cesium.ScreenSpaceEventType.MOUSE_MOVE);
@@ -395,6 +398,14 @@ export function createEarth(container, on) {
       const height = 5e5;
       const degrees = (height * Math.tan(camera.frustum.fovy / 2) * shift) / 111320;
       flyTo({ lat: Math.max(-89, city.lat - degrees), lon: city.lon, height }, 2);
+    },
+    /** 此刻朝着我们的是哪一面、看上去多大, 交给太阳系视图接着画 */
+    globe() {
+      const { latitude, longitude, height } = camera.positionCartographic;
+      return {
+        lat: Cesium.Math.toDegrees(latitude), lon: Cesium.Math.toDegrees(longitude),
+        size: apparentSize(1 + height / EARTH_RADIUS, camera.frustum.fovy / 2),
+      };
     },
     pause() { widget.useDefaultRenderLoop = false; },
     resume() { widget.useDefaultRenderLoop = true; widget.resize(); followSun(); },

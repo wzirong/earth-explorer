@@ -116,7 +116,8 @@ let travelling = null;
 
 const elementOf = (id) => (id === 'earth' ? $('#earth') : views.get(id).frame);
 
-async function goTo(id, { focus = null, url = 'push' } = {}) {
+/** globe: 从太阳系滚回地球时, 刚才朝着我们的那一面 { lat, lon } */
+async function goTo(id, { focus = null, url = 'push', globe = null } = {}) {
   if (!scaleById(id)) return;
   const ticket = ++journey;
   dismiss();
@@ -145,10 +146,10 @@ async function goTo(id, { focus = null, url = 'push' } = {}) {
     dismiss();
   }
   travelling = null;
-  arrive(id, focus, url);
+  arrive(id, focus, url, globe);
 }
 
-function arrive(id, focus, url) {
+function arrive(id, focus, url, globe) {
   const from = state.scale;
   const outward = scaleIndex(id) > scaleIndex(from);
   const leaving = elementOf(from);
@@ -160,25 +161,30 @@ function arrive(id, focus, url) {
   document.body.dataset.scale = id;
 
   for (const element of document.querySelectorAll('.view')) element.classList.remove('active', 'shrink', 'grow');
-  leaving.classList.add(outward ? 'shrink' : 'grow');
+  // 地球和太阳系之间, 两边画的是同一颗地球, 直接叠化就是连续的
+  const seamless = (from === 'earth' && id === 'solar') || Boolean(globe);
+  if (!seamless) leaving.classList.add(outward ? 'shrink' : 'grow');
   entering.classList.add('active');
   setTimeout(() => {
     if (state.scale === from) return; // 又折回来了
     if (from === 'earth') earth?.pause(); else tell(from, 'pause');
   }, 700);
-  if (id === 'earth') earth?.resume();
-  else tell(id, 'enter', { from: outward ? 'smaller' : 'larger', focus, insets: viewInsets() });
-
   ruler.setScale(id);
   describePlace(id, from);
   $('#layers').hidden = id !== 'earth';
   if (id === 'earth' && !NARROW.matches) $('#layers').open = true;
   paintTargets();
+  if (id === 'earth') earth?.resume();
+  else {
+    tell(id, 'enter', {
+      from: outward ? 'smaller' : 'larger', focus, insets: viewInsets(), globe: from === 'earth' && id === 'solar' ? earth?.globe() : null,
+    });
+  }
   paintStatus();
   document.title = id === 'earth' ? pageTitle : `${scaleById(id).name} · Earth Explorer`;
   if (url) saveUrl(url);
   if (id === 'earth') {
-    if (focus) focusOn(focus, null); else earth?.flyTo(earth.home(), 0);
+    if (focus) focusOn(focus, null); else earth?.flyTo({ ...earth.home(), ...globe }, 0);
   }
   trimViews();
   preloadNext();
@@ -208,9 +214,9 @@ function resetView(url) {
 const zoom = (factor) => (state.scale === 'earth' ? earth?.zoom(factor) : tell(state.scale, 'zoom', { factor }));
 
 /** 滚到头了还在滚 → 去隔壁尺度。滚动产生的换尺度不塞进后退历史 */
-function crossOver(direction) {
+function crossOver(direction, globe = null) {
   const next = neighbour(state.scale, direction);
-  if (next && !travelling) goTo(next.id, { url: 'replace' });
+  if (next && !travelling) goTo(next.id, { url: 'replace', globe });
 }
 
 // ── 左上角的说明 ──────────────────────────────────────────
@@ -242,6 +248,7 @@ function paintTargets() {
     type: 'button', 'aria-pressed': String(pressed), onclick: run,
   }, label)));
   if (NARROW.matches) $('#targets [aria-pressed="true"]')?.scrollIntoView({ inline: 'center', block: 'nearest' });
+  shareInsets();
 }
 
 // ── 状态栏 ────────────────────────────────────────────────
@@ -345,9 +352,12 @@ let earthMoved = false; // 用户亲手动过地球以后, 才把坐标写进地
 function followButton() { earthMoved = false; state.camera = null; }
 
 // ── 界面占掉的边, 标签不要画到下面去 ──────────────────────
-const viewInsets = () => (NARROW.matches
-  ? { left: 8, top: 116, right: 8, bottom: 116 }
-  : { left: 220, top: 60, right: 16, bottom: 84 });
+function viewInsets() {
+  const bottom = Math.round(innerHeight - $('#targets').getBoundingClientRect().top + 8); // 按钮可能折成两行
+  return NARROW.matches ? { left: 8, top: 116, right: 8, bottom } : { left: 220, top: 60, right: 16, bottom };
+}
+function shareInsets() { if (state.scale !== 'earth') tell(state.scale, 'insets', { insets: viewInsets() }); }
+addEventListener('resize', shareInsets);
 
 // ── 搜索 ──────────────────────────────────────────────────
 let indexPromise = null;
@@ -397,7 +407,7 @@ receive((source) => [...views.keys()].find((id) => windowOf(id) === source), {
   },
   failed(_message, id) { views.get(id)?.reject(new Error('view failed')); },
   fov({ metres }, id) { if (id === state.scale) ruler.setFov(metres); },
-  exit({ direction }, id) { if (id === state.scale) crossOver(direction); },
+  exit({ direction, globe }, id) { if (id === state.scale) crossOver(direction, globe); },
   card({ id: focus, card }, id) {
     if (id !== state.scale) return;
     const changed = state.focus !== focus;

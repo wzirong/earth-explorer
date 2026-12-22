@@ -1,29 +1,4 @@
 /* 主界面: 画面占满, 界面只在四周。深色仪表风格, 强调色沿用 #4fc3f7 */
-:root {
-  --space: #05060a;
-  --panel: rgba(15, 18, 25, 0.84);
-  --line: rgba(255, 255, 255, 0.1);
-  --text: #eef2f6;
-  --muted: #9aa6b4;
-  --accent: #4fc3f7;
-  --lamp: #ffd98a;
-  --top: 56px;
-  --ruler: 212px;
-  --side: 276px;
-  color-scheme: dark;
-  font: 14px/1.55 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
-  font-variant-numeric: tabular-nums;
-}
-* { margin: 0; padding: 0; box-sizing: border-box; }
-html, body { width: 100%; height: 100%; overflow: hidden; background: var(--space); color: var(--text); }
-button, input { font: inherit; color: inherit; }
-button { background: none; border: 0; cursor: pointer; }
-a { color: var(--accent); }
-[hidden] { display: none !important; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-::selection { background: rgba(79, 195, 247, 0.35); }
-kbd { font: inherit; padding: 1px 6px; border: 1px solid var(--line); border-radius: 4px; background: rgba(255, 255, 255, 0.06); }
-
 /* ── 画面 ───────────────────────────────────────────────── */
 #stage { position: absolute; inset: 0; overflow: hidden; }
 .view {
@@ -36,16 +11,6 @@ kbd { font: inherit; padding: 1px 6px; border: 1px solid var(--line); border-rad
 .view.grow { transform: scale(3.2); }
 #earth canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 #earth .cesium-widget, #earth .cesium-widget > div { width: 100%; height: 100%; }
-
-.labels { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.label {
-  position: absolute; left: 0; top: 0; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.18s;
-  font-size: 12px; line-height: 16px; text-shadow: 0 0 3px #000, 0 1px 3px #000, 0 0 8px rgba(0, 0, 0, 0.7);
-}
-.label.on { opacity: 1; pointer-events: auto; }
-.label:hover { color: var(--accent); }
-.label.zone { color: #ffcc80; pointer-events: none; }
-.label.sun { color: var(--lamp); pointer-events: none; }
 
 /* ── 顶栏 ───────────────────────────────────────────────── */
 #topbar {
@@ -143,24 +108,6 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
 #legend .scale span:first-child { transform: none; }
 #legend .scale span:last-child { transform: translateX(-100%); }
 #legend p { font-size: 12px; color: var(--muted); }
-
-#card { position: relative; padding: 16px; flex: 0 1 auto; min-height: 120px; }
-.card-close { position: absolute; right: 8px; top: 8px; width: 32px; height: 32px; border-radius: 50%; font-size: 20px; line-height: 1; color: var(--muted); }
-.card-close:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
-#card h3 { font-size: 19px; line-height: 1.35; font-weight: 600; padding-right: 30px; }
-.card-subtitle { color: var(--muted); font-size: 13px; }
-.card-text { margin-top: 10px; color: #d6dee6; }
-.facts { margin-top: 12px; border-top: 1px solid var(--line); }
-.facts div { display: flex; justify-content: space-between; gap: 14px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
-.facts dt { color: var(--muted); flex: none; }
-.facts dd { text-align: right; }
-.card-note { margin-top: 10px; font-size: 12px; color: var(--muted); }
-.card-actions { margin-top: 12px; display: flex; gap: 8px; }
-.card-links { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; }
-.card-links a { text-decoration: none; }
-.card-links a:hover { text-decoration: underline; }
-.primary { padding: 7px 16px; border-radius: 17px; background: var(--accent); color: #04222e; font-weight: 600; }
-.primary:hover { background: #7fd4fa; }
 
 /* ── 底部 ───────────────────────────────────────────────── */
 #targets {

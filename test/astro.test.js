@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  PLANET_IDS, comovingDistance, distance, equatorialToCartesian, orbitPath, planetPosition, subsolarPoint, terminator, wrapDegrees,
+  PLANET_IDS, bodyFrame, comovingDistance, distance, equatorialToCartesian, facing, moonPosition, orbitPath, planetPosition, subsolarPoint, terminator, wrapDegrees,
 } from '../js/astro.js';
 
 // NASA JPL Horizons, 日心黄道 J2000 坐标 (AU), 2026-12-22 00:00 TDB
@@ -73,4 +73,62 @@ test('共动距离与 astropy Planck18 相差不到 0.3%', () => {
     assert.ok(Math.abs(comovingDistance(Number(z)) / gly - 1) < 0.01, `z=${z}: ${comovingDistance(Number(z))}`);
   }
   assert.ok(Math.abs(comovingDistance(1e8) - 46.5) < 0.5, '可观测宇宙半径约 465 亿光年');
+});
+
+// ── 月球和自转, 参考值来自 NASA JPL Horizons ────────────────
+const angle = (a, b) => {
+  const cos = (a.x * b.x + a.y * b.y + a.z * b.z) / (distance(a) * distance(b));
+  return Math.acos(Math.max(-1, Math.min(1, cos))) * 180 / Math.PI;
+};
+
+test('月球位置误差小于半度', () => {
+  for (const [when, x, y, z] of [
+    ['2026-12-22T00:00:00Z', 1.184546606965733e-3, 2.099599391529413e-3, 2.127214896400993e-4],
+    ['1995-03-07T00:00:00Z', 1.739879181159806e-3, 2.05285409017024e-3, -5.417986086990405e-5],
+  ]) {
+    const moon = moonPosition(new Date(when));
+    assert.ok(angle(moon, { x, y, z }) < 0.5, `${when} 偏了 ${angle(moon, { x, y, z })}°`);
+    assert.ok(Math.abs(distance(moon) / Math.hypot(x, y, z) - 1) < 0.005);
+  }
+});
+
+test('行星此刻朝着地球的是哪一面', () => {
+  const when = new Date('2026-12-22T00:00:00Z');
+  const earth = planetPosition('earth', when);
+  // [从地球看圆面中央的东经, 纬度]; Horizons 对正转的行星用西经, 这里换成了东经
+  const HORIZONS = {
+    mercury: [-249.39164, -3.215385], venus: [74.492034, -1.970778], mars: [-332.744182, 23.066462], jupiter: [-99.020862, -0.518099],
+    saturn: [-155.254824, -7.589045], uranus: [82.064948, 73.616831], neptune: [-155.897378, -20.024758], pluto: [34.565904, 59.823344],
+  };
+  for (const [id, [lon, lat]] of Object.entries(HORIZONS)) {
+    const delay = distance(planetPosition(id, when), earth) * 499.004784; // 光走过来要这么多秒, 我们看到的是那时候的它
+    const then = new Date(when.getTime() - delay * 1000);
+    const planet = planetPosition(id, then);
+    const seen = facing(bodyFrame(id, then), { x: earth.x - planet.x, y: earth.y - planet.y, z: earth.z - planet.z });
+    assert.ok(Math.abs(seen.lat - lat) < 1.6, `${id} 纬度 ${seen.lat.toFixed(2)}, 应为 ${lat}`);
+    assert.ok(Math.abs(wrapDegrees(seen.lon - lon)) < 3, `${id} 经度 ${wrapDegrees(seen.lon).toFixed(2)}, 应为 ${wrapDegrees(lon).toFixed(2)}`);
+  }
+});
+
+test('地球的朝向与太阳直射点一致, 月球正面朝着地球', () => {
+  for (const when of ['2026-12-22T05:00:00Z', '2026-06-21T18:30:00Z', '2000-03-20T07:35:00Z']) {
+    const date = new Date(when);
+    const earth = planetPosition('earth', date);
+    const noon = facing(bodyFrame('earth', date), { x: -earth.x, y: -earth.y, z: -earth.z });
+    const { lat, lon } = subsolarPoint(date);
+    assert.ok(Math.abs(noon.lat - lat) < 0.2 && Math.abs(wrapDegrees(noon.lon - lon)) < 0.5, `${when}: ${JSON.stringify(noon)} 应为 ${lat}, ${lon}`);
+    const moon = moonPosition(date);
+    const near = facing(bodyFrame('moon', date), { x: -moon.x, y: -moon.y, z: -moon.z });
+    assert.ok(Math.abs(near.lat) < 0.01 && Math.abs(near.lon) < 0.01);
+  }
+});
+
+test('三个朝向向量互相垂直, 长度为 1', () => {
+  for (const id of [...PLANET_IDS, 'sun', 'moon']) {
+    const { prime, east, pole } = bodyFrame(id, new Date('2026-12-22T00:00:00Z'));
+    for (const v of [prime, east, pole]) assert.ok(Math.abs(distance(v) - 1) < 1e-9, id);
+    for (const [a, b] of [[prime, east], [east, pole], [pole, prime]]) assert.ok(Math.abs(angle(a, b) - 90) < 1e-6, id);
+    // 右手系: prime × east = pole
+    assert.ok(Math.abs(prime.y * east.z - prime.z * east.y - pole.x) < 1e-9, id);
+  }
 });

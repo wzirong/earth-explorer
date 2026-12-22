@@ -21,8 +21,8 @@ export function renderCard(root, card, onClose) {
   root.scrollTop = 0;
 }
 
-const wiki = (title, language = 'zh') => `https://${language}.wikipedia.org/wiki/${encodeURIComponent(title)}`;
-export const referenceLinks = (title) => [
-  ['维基百科', wiki(title)],
+/** 维基百科条目名与显示名可能不同 (繁简、消歧义), 所以分开传 */
+export const referenceLinks = (wiki, title = wiki, language = 'zh') => [
+  ['维基百科', `https://${language}.wikipedia.org/wiki/${encodeURIComponent(wiki.replace(/ /g, '_'))}`],
   ['百度百科', `https://baike.baidu.com/item/${encodeURIComponent(title)}`],
 ];

@@ -77,7 +77,7 @@ test('银河系里的天体都在盘内或附近, 太阳到银心的距离前后
 });
 
 test('太阳系条目与轨道计算覆盖同一批行星', () => {
-  assert.deepEqual(SOLAR.map(({ id }) => id).filter((id) => id !== 'sun').sort(), [...PLANET_IDS].sort());
+  assert.deepEqual(SOLAR.map(({ id }) => id).sort(), [...PLANET_IDS, 'sun', 'moon'].sort());
 });
 
 test('本星系群: 说明里的名字都能在数据里找到, id 不重复', () => {

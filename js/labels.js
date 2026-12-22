@@ -31,9 +31,8 @@ export function placeLabels(boxes, blocked = []) {
 }
 
 export class LabelLayer {
-  constructor(container, onSelect) {
-    this.root = h('div', { class: 'labels' });
-    this.onSelect = onSelect;
+  constructor(container) {
+    this.root = h('div', { class: 'labels', 'aria-hidden': 'true' }); // 同样的内容能从搜索和底部按钮走到
     this.items = new Map();
     this.shown = new Set();
     container.append(this.root);
@@ -43,9 +42,7 @@ export class LabelLayer {
   #node(item) {
     let record = this.items.get(item.id);
     if (record) return record;
-    const node = h('button', {
-      class: `label ${item.kind || ''}`, type: 'button', tabindex: '-1', onclick: () => this.onSelect(item.id),
-    }, item.text);
+    const node = h('div', { class: `label ${item.kind || ''}` }, item.text);
     this.root.append(node);
     record = { node, width: node.offsetWidth, height: node.offsetHeight, side: null };
     this.items.set(item.id, record);
@@ -68,6 +65,7 @@ export class LabelLayer {
       if (!place) return;
       const record = records[i];
       record.side = place.side;
+      record.rect = place;
       record.node.style.transform = `translate(${place.left.toFixed(1)}px, ${place.top.toFixed(1)}px)`;
       record.node.classList.add('on');
       shown.add(visible[i].item.id);
@@ -76,8 +74,17 @@ export class LabelLayer {
     this.shown = shown;
   }
 
-  select(id) {
-    for (const [key, { node }] of this.items) node.classList.toggle('selected', key === id);
+  /** 这个位置上是哪个标签。标签本身不接收鼠标事件, 这样在字上也能拖动和滚轮缩放 */
+  hit(x, y) {
+    for (const id of this.shown) {
+      const { rect, width, height } = this.items.get(id);
+      if (x >= rect.left - 3 && x <= rect.left + width + 3 && y >= rect.top - 2 && y <= rect.top + height + 2) return id;
+    }
+    return null;
+  }
+
+  mark(name, id) {
+    for (const [key, { node }] of this.items) node.classList.toggle(name, key === id);
   }
 
   clear() {
