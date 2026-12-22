@@ -8,25 +8,27 @@ const overlaps = (a, b) => a.left < b.right + PADDING && a.right + PADDING > b.l
 /**
  * 纯布局: boxes 按重要性从高到低, 每个 { x, y, width, height, gap, side }
  * 依次尝试放在锚点的 右 / 上 / 左 / 下; 放不下返回 null。side 是上一帧的位置, 优先沿用, 免得标签跳来跳去
+ * centred: 整片区域的名字, 就写在锚点正中
+ * bounds: 不许伸到这个范围外面去, 不然手机屏幕边上的名字会被切掉半个
  */
-export function placeLabels(boxes, blocked = []) {
+export function placeLabels(boxes, blocked = [], bounds = null) {
   const taken = [...blocked];
-  return boxes.map(({ x, y, width, height, gap, side }) => {
-    const options = {
+  const inside = (rect) => !bounds || (rect.left >= bounds.left && rect.right <= bounds.right);
+  return boxes.map(({ x, y, width, height, gap, side, centred }) => {
+    const options = centred ? { middle: [x - width / 2, y - height / 2] } : {
       right: [x + gap, y - height / 2],
       top: [x - width / 2, y - gap - height],
       left: [x - gap - width, y - height / 2],
       bottom: [x - width / 2, y + gap],
     };
-    for (const name of [side, 'right', 'top', 'left', 'bottom']) {
-      if (!options[name]) continue;
+    const choices = [side, 'right', 'top', 'left', 'bottom', 'middle'].filter((name) => options[name]).map((name) => {
       const [left, top] = options[name];
-      const rect = { left, top, right: left + width, bottom: top + height };
-      if (taken.some((other) => overlaps(rect, other))) continue;
-      taken.push(rect);
-      return { left, top, side: name };
-    }
-    return null;
+      return { name, left, top, right: left + width, bottom: top + height };
+    });
+    const best = choices.find((rect) => inside(rect) && !taken.some((other) => overlaps(rect, other)));
+    if (!best) return null;
+    taken.push(best);
+    return { left: best.left, top: best.top, side: best.name };
   });
 }
 
@@ -58,7 +60,7 @@ export class LabelLayer {
     // 已经在显示的标签略微优先, 避免两个同级标签来回闪
     visible.sort((a, b) => (b.item.priority + (this.shown.has(b.item.id) ? 0.5 : 0)) - (a.item.priority + (this.shown.has(a.item.id) ? 0.5 : 0)));
     const records = visible.map(({ item }) => this.#node(item));
-    const places = placeLabels(visible.map(({ x, y, gap }, i) => ({ x, y, gap: gap ?? 8, ...records[i] })), blocked);
+    const places = placeLabels(visible.map(({ x, y, gap, item }, i) => ({ x, y, gap: gap ?? 8, centred: item.centred, ...records[i] })), blocked, bounds);
 
     const shown = new Set();
     places.forEach((place, i) => {

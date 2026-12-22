@@ -23,6 +23,15 @@
 #clock:empty { display: none; }
 #readout { font-size: 13px; color: #dbe4ec; text-shadow: 0 0 4px #000, 0 1px 2px #000; pointer-events: none; }
 #readout:empty { display: none; }
+#ages { display: flex; gap: 12px; font-size: 12px; line-height: 16px; color: #c9d3dd; text-shadow: 0 0 4px #000, 0 1px 2px #000; pointer-events: none; }
+#ages div { width: 250px; }
+#ages i { display: block; height: 5px; margin: 5.5px 0 3px; border-radius: 3px; }
+#ages p { position: relative; height: 16px; }
+#ages p span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+#ages p span:first-child { transform: none; }
+#ages p span:last-child { transform: translateX(-100%); }
+#legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 18px; list-style: none; font-size: 12px; color: #c9d3dd; text-shadow: 0 0 4px #000, 0 1px 2px #000; pointer-events: none; }
+#legend li::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--dot); vertical-align: 0.5px; }
 .fatal { position: absolute; inset: 0; z-index: 60; display: flex; flex-direction: column; gap: 16px; align-items: center; justify-content: center; padding: 32px; text-align: center; background: var(--space); }
 
 /* 直接打开单个视图时 */
@@ -30,17 +39,19 @@
 #solo a { pointer-events: auto; font-size: 13px; text-decoration: none; }
 #solo h1 { font-size: 24px; line-height: 1.35; font-weight: 600; }
 #solo p { color: #c9d3dd; }
-#solo-targets { position: absolute; left: 12px; right: 12px; bottom: 34px; z-index: 6; display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; pointer-events: none; }
-#solo-targets button { height: 30px; padding: 0 13px; border-radius: 15px; font-size: 13px; pointer-events: auto; color: #cfd8e1; background: var(--panel); border: 1px solid var(--line); }
+#solo-targets { position: absolute; left: 12px; right: 12px; bottom: 34px; z-index: 6; display: flex; justify-content: safe center; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+#solo-targets button { height: 30px; padding: 0 13px; border-radius: 15px; font-size: 13px; white-space: nowrap; flex: none; color: #cfd8e1; background: var(--panel); border: 1px solid var(--line); }
 #solo-targets button:hover { border-color: var(--accent); color: #fff; }
 #solo-source { position: absolute; left: 12px; right: 12px; bottom: 9px; z-index: 6; text-align: center; font-size: 12px; color: var(--muted); pointer-events: none; }
 body:not(.embed) #hud { bottom: 76px; }
 body:not(.embed) #card { position: absolute; right: 16px; top: 16px; width: var(--side, 276px); max-height: calc(100% - 140px); overflow-y: auto; z-index: 7; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; backdrop-filter: blur(14px); }
 
 @media (max-width: 860px) {
-  #solo-targets { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; pointer-events: auto; scrollbar-width: none; }
   #time { flex-wrap: wrap; gap: 6px; }
   #hud button { padding: 0 9px; }
-  body:not(.embed) #card { left: 10px; right: 10px; top: auto; bottom: 112px; width: auto; max-height: 45%; }
+  #solo-source { bottom: 6px; font-size: 11px; line-height: 14px; max-height: 28px; overflow: hidden; }
+  #solo-targets { bottom: 42px; }
+  body:not(.embed) #hud { bottom: 82px; }
+  body:not(.embed) #card { left: 10px; right: 10px; top: auto; bottom: 122px; width: auto; max-height: 45%; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

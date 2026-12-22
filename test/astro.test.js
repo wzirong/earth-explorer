@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  PLANET_IDS, bodyFrame, comovingDistance, distance, equatorialToCartesian, facing, moonPosition, orbitPath, planetPosition, subsolarPoint, terminator, wrapDegrees,
+  PLANET_IDS, bodyFrame, comovingDistance, cosmicAge, distance, equatorialToCartesian, facing, moonPosition, orbitPath, planetPosition, subsolarPoint, discBasis, fromGalactic, fromSupergalactic, redshiftAt, terminator, toGalactic, toSupergalactic, wrapDegrees,
 } from '../js/astro.js';
 
 // NASA JPL Horizons, 日心黄道 J2000 坐标 (AU), 2026-12-22 00:00 TDB
@@ -131,4 +131,31 @@ test('三个朝向向量互相垂直, 长度为 1', () => {
     // 右手系: prime × east = pole
     assert.ok(Math.abs(prime.y * east.z - prime.z * east.y - pole.x) < 1e-9, id);
   }
+});
+
+test('银道坐标和超银道坐标与 astropy 一致', () => {
+  const m87 = equatorialToCartesian(187.706, 12.391);
+  const lonLat = ({ x, y, z }) => [(Math.atan2(y, x) * 180 / Math.PI + 360) % 360, Math.asin(z) * 180 / Math.PI];
+  const [l, b] = lonLat(toGalactic(m87)), [sgl, sgb] = lonLat(toSupergalactic(m87));
+  assert.ok(Math.abs(l - 283.77813) < 1e-3 && Math.abs(b - 74.49106) < 1e-3, `${l}, ${b}`);
+  for (const back of [fromGalactic(toGalactic(m87)), fromSupergalactic(toSupergalactic(m87))]) assert.ok(Math.hypot(back.x - m87.x, back.y - m87.y, back.z - m87.z) < 1e-8);
+  assert.ok(Math.abs(sgl - 102.88071) < 1e-3 && Math.abs(sgb + 2.34789) < 1e-3, `${sgl}, ${sgb}`);
+});
+
+test('倾斜的星系盘: 长轴横在天上, 法线与视线的夹角就是倾角', () => {
+  const dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
+  const away = equatorialToCartesian(10.6847, 41.269);
+  const { u, v, normal } = discBasis(10.6847, 41.269, 38, 77);
+  for (const axis of [u, v, normal]) assert.ok(Math.abs(dot(axis, axis) - 1) < 1e-9);
+  assert.ok(Math.abs(dot(u, v)) + Math.abs(dot(u, normal)) + Math.abs(dot(v, normal)) < 1e-9);
+  assert.ok(Math.abs(dot(u, away)) < 1e-9);
+  assert.ok(Math.abs(Math.acos(-dot(normal, away)) * 180 / Math.PI - 77) < 1e-6);
+  assert.ok(dot(v, away) > 0.97, '仙女座星系的西北侧离我们近, 东南侧 (方位角 128°) 离我们远');
+  // 右手系: u × v = 法线
+  assert.ok(Math.abs(u.y * v.z - u.z * v.y - normal.x) + Math.abs(u.z * v.x - u.x * v.z - normal.y) < 1e-9);
+});
+
+test('宇宙的年龄与距离换算 (Planck 2018, 与 astropy 一致)', () => {
+  for (const [z, age] of [[0, 13.787], [1, 5.851], [3, 2.144], [14.44, 0.2831]]) assert.ok(Math.abs(cosmicAge(z) / age - 1) < 0.006, `z=${z}: ${cosmicAge(z)}`);
+  for (const z of [0.07, 1.3, 9]) assert.ok(Math.abs(redshiftAt(comovingDistance(z)) / z - 1) < 1e-4);
 });

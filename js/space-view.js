@@ -19,18 +19,20 @@ const FOV = 50;
  * options:
  *   scale      尺度 id
  *   metres     一个单位是多少米; 或函数 (画面宽度, 机位) → 米
- *   home       { target, distance, yaw, pitch } 全景机位
+ *   home       { target, distance, yaw, pitch } 全景机位; 给 sphere (半径) 代替 distance, 就退到界面以外的空地正好装下这个球
  *   limits     [最近, 最远] 观察距离
  *   gateway    往里滚会走向哪个条目 (通往更小的尺度), 例如太阳系里的地球
  *   source     数据来源, 显示在状态栏
  *   pitch      [最低, 最高] 俯仰角
  *   spin       (dx, dy) => void 自定义右键旋转
  *   up         (机位) => Vector3 画面的“上”, 默认 y 轴
- *   arriving   (enter 消息) => ({ yaw, pitch }) 从更小的尺度出来时的初始角度
- *   leaving    () => ({ … }) 回到更小的尺度时要交接的信息
+ *   frame      { toView, toSky, sun } 赤道坐标 ↔ 画面坐标 (只管方向), 以及太阳在画面里的位置 (默认原点)。
+ *              给了它, 与隔壁尺度之间就按同样的方向、同样的实际距离交接, 看起来是同一个镜头
+ *   arriving   (link, from) => ({ yaw, pitch, distance }) 自定义怎么接手; from: 'smaller' | 'larger'
+ *   leaving    (direction) => ({ … }) 离开时另外要交接的信息
  */
 export function createSpaceView(options) {
-  const { scale, home, limits, gateway, source = '', pitch: pitchRange = [-1.45, 1.45] } = options;
+  const { scale, home, limits, gateway, frame, source = '', pitch: pitchRange = [-1.45, 1.45] } = options;
   const info = scaleById(scale);
   document.title = `${info.name} · Earth Explorer`;
   document.body.classList.toggle('embed', EMBEDDED);
@@ -62,20 +64,29 @@ export function createSpaceView(options) {
   THREE.DefaultLoadingManager.onProgress = invalidate; // 贴图到了要补画一帧
   const tell = (type, payload) => { if (EMBEDDED) send(parent, type, payload); };
 
-  // 界面占掉的边: 标签不画到下面去, 视图自己的控件也避开
-  let insets = { left: 12, top: 12, right: 12, bottom: 64 };
+  // 界面占掉的边: 标签不画到下面去, 视图自己的控件也避开。blocked: 左上角说明文字之类的方块
+  let insets = EMBEDDED ? { left: 12, top: 12, right: 12, bottom: 64 } : { left: 12, top: 12, right: 12, bottom: 76, blocked: [{ left: 0, top: 0, right: 200, bottom: 92 }] };
   function setInsets(value) {
     if (value) insets = value;
-    for (const [side, size] of Object.entries(insets)) document.documentElement.style.setProperty(`--inset-${side}`, `${size}px`);
+    for (const side of ['left', 'top', 'right', 'bottom']) document.documentElement.style.setProperty(`--inset-${side}`, `${insets[side]}px`);
     invalidate();
   }
   setInsets();
+  let hudHeight = 0; // 视图自己的控件和图例
+  new ResizeObserver(() => { hudHeight = hud.offsetHeight; invalidate(); }).observe(hud);
 
   // ── 相机 ────────────────────────────────────────────────
+  const ORIGIN = new THREE.Vector3();
   const vector = (value) => (value.isVector3 ? value.clone() : new THREE.Vector3(...value));
   // 竖屏的水平视野窄得多, 退远一些才装得下同样宽的东西
   const fit = (distance) => Math.min(limits[1] * 0.95, distance * Math.max(1, 1.25 / camera.aspect));
-  const homePose = () => ({ target: vector(home.target || [0, 0, 0]), distance: fit(home.distance), yaw: home.yaw, pitch: home.pitch });
+  function roomFor(radius) {
+    const { clientWidth: width, clientHeight: height } = container;
+    const room = Math.min(width / 2 - Math.max(insets.left, insets.right), height / 2 - insets.top - 24, height / 2 - insets.bottom - hudHeight) - 10; // 像素
+    const slope = (Math.max(80, room) / height) * perHeight;
+    return Math.min(limits[1] * 0.95, radius * Math.sqrt(1 + slope ** -2));
+  }
+  const homePose = () => ({ target: vector(home.target || [0, 0, 0]), distance: home.sphere ? roomFor(home.sphere) : fit(home.distance), yaw: home.yaw, pitch: home.pitch });
   let now = null;   // 当前机位
   let goal = null;  // 手势想去的机位, now 平滑地追上去
   let trip = null;  // 正在进行的飞行
@@ -174,6 +185,20 @@ export function createSpaceView(options) {
     return { yaw: Math.atan2(x, z), pitch: Math.asin(Math.max(-1, Math.min(1, y))) };
   };
 
+  // ── 与隔壁尺度交接镜头 ──────────────────────────────────
+  /** 镜头朝哪边、离目标多远 (米)、目标在哪 (离太阳多少米), 都用赤道坐标说 */
+  function handOver() {
+    const toward = scratch.copy(camera.position).sub(now.target).normalize();
+    const bearing = frame.toSky(toward);
+    const at = now.target.clone().sub(frame.sun || ORIGIN).multiplyScalar(options.metres);
+    return { toward: bearing, metres: now.distance * options.metres, at: frame.toSky(at) };
+  }
+
+  function takeOver({ toward, metres, at }) {
+    const target = vector(frame.toView(at)).divideScalar(options.metres).add(frame.sun || ORIGIN);
+    return { ...anglesOf(frame.toView(toward)), distance: Math.max(limits[0], Math.min(limits[1], metres / options.metres)), target };
+  }
+
   // ── 手势 ────────────────────────────────────────────────
   function grab() { // 任何手动操作都打断飞行
     if (trip) {
@@ -267,7 +292,7 @@ export function createSpaceView(options) {
   const atDoor = () => Boolean(door()) && (focused?.id === gateway || (!focused && onRoad)) && goal.distance <= nearLimit() * 1.001;
   new SpanGesture(container, {
     atLimit: (direction) => (direction > 0 ? goal.distance >= limits[1] * 0.999 : atDoor()),
-    onExit: (direction) => tell('exit', { direction, ...(direction < 0 ? options.leaving?.() : {}) }),
+    onExit: (direction) => tell('exit', { direction, link: { ...(frame ? handOver() : {}), ...options.leaving?.(direction) } }),
   });
 
   // ── 条目: 标签、点选、资料卡 ────────────────────────────
@@ -288,8 +313,8 @@ export function createSpaceView(options) {
   }
 
   function layoutLabels() {
-    const bounds = { left: insets.left, top: insets.top, right: container.clientWidth - insets.right, bottom: container.clientHeight - insets.bottom };
-    labels.layout(projected.filter(({ item }) => item.text), bounds);
+    const bounds = { left: insets.left, top: insets.top, right: container.clientWidth - insets.right, bottom: container.clientHeight - insets.bottom - hudHeight };
+    labels.layout(projected.filter(({ item }) => item.text), bounds, insets.blocked);
   }
 
   function itemAt(x, y, reach) {
@@ -414,7 +439,8 @@ export function createSpaceView(options) {
   document.addEventListener('visibilitychange', () => { last = performance.now(); invalidate(); });
 
   // ── 与主页面通信 ────────────────────────────────────────
-  function enter({ from, focus, insets: edges, ...rest }) {
+  function enter({ from, focus, insets: edges, link }) {
+    hudHeight = hud.offsetHeight;
     // 从更小的尺度出来: 先贴着“我们原来的世界”, 再退到全景; 从更大的尺度进来: 从远处落下
     setInsets(edges);
     labels.clear();
@@ -425,11 +451,11 @@ export function createSpaceView(options) {
     trip = null;
     onRoad = true;
     now = start_;
-    if (from === 'smaller' && gate) {
-      now.distance = gate.nearest ?? limits[0];
-      Object.assign(now, options.arriving?.(rest) || {});
-    } else if (from === 'larger') now.distance = Math.min(limits[1], start_.distance * 3);
-    road(now.distance, now.target);
+    if (from === 'smaller' && gate) now.distance = gate.nearest ?? limits[0];
+    else if (from === 'larger') now.distance = Math.min(limits[1], start_.distance * 3);
+    const taken = (from && options.arriving?.(link || {}, from)) || (frame && link?.toward ? takeOver(link) : null);
+    Object.assign(now, taken);
+    if (!taken?.target) road(now.distance, now.target);
     settle();
     start();
     if (focus && items.has(focus)) select(focus);
@@ -480,6 +506,7 @@ export function createSpaceView(options) {
 
     /** 数据齐了 */
     ready(targets = []) {
+      hudHeight = hud.offsetHeight;
       now = homePose();
       road(now.distance, now.target);
       settle();

@@ -5,7 +5,7 @@ import {
   GALAXY, GRB_RING, LANIAKEA, LANIAKEA_ATTRACTOR, LOCAL_GROUP, OBSERVABLE, SOLAR, VIRGO,
   catalogSearchEntries, distanceText, localGroupEntry, localGroupSearchEntry,
 } from '../js/catalog.js';
-import { PLANET_IDS } from '../js/astro.js';
+import { PLANET_IDS, equatorialToCartesian } from '../js/astro.js';
 import { buildIndex, search } from '../js/search.js';
 
 const read = (path) => JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'));
@@ -19,7 +19,7 @@ const find = (list, id) => list.find((entry) => entry.id === id);
 // NASA/IPAC Extragalactic Database: [赤经, 赤纬, 红移]
 const NED = {
   egs: [215.1456, 53.0043, 7.7302], gnz11: [189.1061, 62.242, 10.957], jades: [53.0829, -27.8556, 14.1796],
-  ic1101: [227.7337, 5.7448, 0.07805], shapley: [196.491, -33.067, 0.0507], piscescetus: [9.224, -20.425], m87: [187.7059, 12.3911],
+  ic1101: [227.7337, 5.7448, 0.07805], shapley: [196.491, -33.067, 0.0507], piscescetus: [9.224, -20.425],
 };
 
 test('可观测宇宙里的天体位置与 NED 一致', () => {
@@ -45,15 +45,27 @@ test('同一个天体在不同视图里方向一致', () => {
   assert.ok(separation(attractor, LANIAKEA_ATTRACTOR) < 0.01);
   assert.ok(separation(find(OBSERVABLE, 'laniakea'), LANIAKEA_ATTRACTOR) < 0.01);
   assert.ok(separation(find(VIRGO, 'virgo'), find(LANIAKEA, 'virgo')) < 0.1);
-  assert.ok(separation(find(OBSERVABLE, 'pavoindus'), find(LANIAKEA, 'pavoindus')) < 0.1);
+  assert.ok(separation(find(VIRGO, 'm87'), find(VIRGO, 'virgo')) < 0.1);
 });
 
 test('每个星系群标签所在的位置, 数据里真的有一群星系', () => {
-  const { galaxies } = read('data/laniakea_spherical.json');
-  for (const group of [...VIRGO, ...LANIAKEA]) {
-    if (!group.v || group.id === 'attractor') continue; // 巨引源在银河系尘埃后面, 红外巡天也看不全
-    const nearby = galaxies.filter((galaxy) => separation(galaxy, group) < 8 && Math.abs(galaxy.vel - group.v) < 700);
-    assert.ok(nearby.length >= 3, `${group.name} 附近只有 ${nearby.length} 个星系`);
+  const { count, xyz } = read('data/galaxies.json');
+  for (const [list, radius, least] of [[VIRGO, 1.5, 5], [LANIAKEA, 5, 25]]) {
+    for (const { id, name, ra, dec, d } of list) {
+      if (!d || id === 'attractor') continue; // 巨引源在银河系尘埃后面, 红外巡天也看不全
+      const centre = equatorialToCartesian(ra, dec, d);
+      let nearby = 0;
+      for (let i = 0; i < count; i++) if (Math.hypot(xyz[i * 3] / 100 - centre.x, xyz[i * 3 + 1] / 100 - centre.y, xyz[i * 3 + 2] / 100 - centre.z) < radius) nearby++;
+      assert.ok(nearby >= least, `${name} 附近只有 ${nearby} 个星系`);
+    }
+  }
+});
+
+test('卡片上写的距离就是图上摆的距离', () => {
+  const light = (text) => { const m = /([\d.,]+) ?(万|亿)?光年/.exec(text); return Number(m[1].replace(/,/g, '')) * { 万: 1e4, 亿: 1e8 }[m[2]]; };
+  for (const { name, d, facts } of [...VIRGO, ...LANIAKEA]) {
+    const told = facts?.find(([label]) => label === '离我们')?.[1];
+    if (told) assert.ok(Math.abs(light(told) / (d * 3.26156e6) - 1) < 0.08, `${name}: 写的是 ${told}, 摆在 ${(d * 3.26156e6 / 1e4).toFixed(0)} 万光年`);
   }
 });
 
@@ -98,7 +110,7 @@ test('搜索能找到天体, 中英文和别名都行', () => {
   const index = buildIndex([...catalogSearchEntries(), ...read('data/local_group_3d.json').map(localGroupEntry).map(localGroupSearchEntry)]);
   const expected = {
     火星: ['solar', 'mars'], mars: ['solar', 'mars'], 仙女座: ['localgroup', 'm31'], M31: ['localgroup', 'm31'], 黑洞: ['galaxy', 'sgr'],
-    M87: ['observable', 'm87'], 室女座星系团: ['virgo-supercluster', 'virgo'], 史隆长城: ['observable', 'sloan'], 巨引源: ['laniakea', 'attractor'], 'JADES': ['observable', 'jades'], IC10: ['localgroup', 'ic10'],
+    M87: ['virgo-supercluster', 'm87'], 室女座星系团: ['virgo-supercluster', 'virgo'], 史隆长城: ['observable', 'sloan'], 巨引源: ['laniakea', 'attractor'], 'JADES': ['observable', 'jades'], IC10: ['localgroup', 'ic10'],
   };
   for (const [query, [scale, focus]] of Object.entries(expected)) {
     const [hit] = search(index, query);

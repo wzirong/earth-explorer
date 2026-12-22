@@ -1,4 +1,5 @@
 // 宇宙视图共用的画法: 边缘清晰的圆点、固定像素宽的线、真实星空
+import { fromSupergalactic, toSupergalactic } from './astro.js';
 import { loadStars, starColour, starLook } from './stars.js';
 
 const { THREE } = window;
@@ -32,16 +33,16 @@ export function dots(count, { world = false, min = 1.2, max = 60, sky = false, d
   geometry.setAttribute('tint', new THREE.BufferAttribute(tint, 4));
   geometry.setAttribute('size', new THREE.BufferAttribute(size, 1));
   const material = new THREE.ShaderMaterial({
-    uniforms: { ratio: pixelRatio, viewport: { value: viewport }, opacity: { value: 1 }, least: { value: min }, most: { value: max } },
+    uniforms: { ratio: pixelRatio, viewport: { value: viewport }, opacity: { value: 1 }, scale: { value: 1 }, least: { value: min }, most: { value: max } },
     vertexShader: `
       attribute vec4 tint; attribute float size;
-      uniform float ratio, opacity, least, most; uniform vec2 viewport;
+      uniform float ratio, opacity, scale, least, most; uniform vec2 viewport;
       varying vec4 colour; varying float radius;
       void main() {
         vec4 seen = ${sky ? 'vec4(mat3(viewMatrix) * mat3(modelMatrix) * position, 1.0)' : 'modelViewMatrix * vec4(position, 1.0)'};
         gl_Position = projectionMatrix * seen;
         ${sky ? 'gl_Position.z = gl_Position.w * 0.99999;' : ''}
-        float wanted = ${world ? 'size * projectionMatrix[1][1] * viewport.y * 0.5 / max(-seen.z, 1e-9) / ratio' : 'size'};
+        float wanted = scale * ${world ? 'size * projectionMatrix[1][1] * viewport.y * 0.5 / max(-seen.z, 1e-9) / ratio' : 'size'};
         float shown = clamp(wanted, least, most);
         // 小于下限的点保持下限大小, 改用变淡来表示, 不会忽闪
         float dim = min(1.0, wanted / least);
@@ -72,6 +73,7 @@ export function dots(count, { world = false, min = 1.2, max = 60, sky = false, d
     },
     changed() { for (const name of ['position', 'tint', 'size']) geometry.attributes[name].needsUpdate = true; },
     fade(value) { material.uniforms.opacity.value = value; points.visible = value > 0.004; },
+    grow(value) { material.uniforms.scale.value = value; },
   });
 }
 
@@ -153,10 +155,11 @@ export function ribbon(points, { colour = '#ffffff', opacity = 1, width = 1.5, t
 
 const RAD = Math.PI / 180;
 
-/** 赤道直角坐标 → 画面坐标 (赤道北极朝上)。画面里 y 轴朝上, 从北面看逆时针不变 */
-export const fromEquatorial = ({ x, y, z }) => new THREE.Vector3(x, z, -y);
-/** 黄道直角坐标 → 画面坐标 (黄道北极朝上) */
-export const fromEcliptic = fromEquatorial;
+/** 黄道直角坐标 → 画面坐标: 黄道北极朝上, 画面里 y 轴朝上。从北面看, 逆时针还是逆时针 */
+export const fromEcliptic = ({ x, y, z }) => new THREE.Vector3(x, z, -y);
+/** 赤道直角坐标 → 画面坐标, 超银道北极朝上: 附近的星系大多铺在一张薄饼里, 这样它是平躺着的。本星系群往外都用它 */
+export const fromSky = (equatorial) => fromEcliptic(toSupergalactic(equatorial));
+export const toSky = ({ x, y, z }) => fromSupergalactic({ x, y: -z, z: y });
 
 /** 真实星空。toView 把赤道坐标转到这个视图的坐标 */
 export async function starfield(toView, { strength = 1 } = {}) {
@@ -168,6 +171,41 @@ export async function starfield(toView, { strength = 1 } = {}) {
     field.set(i, toView({ x: cos * Math.cos(ra * RAD), y: cos * Math.sin(ra * RAD), z: Math.sin(dec * RAD) }), starColour(bv), size, alpha * strength);
   });
   return field;
+}
+
+/**
+ * 贴在圆盘上的一张照片, 躺在 xy 平面里。返回的 wear(路径) 开始加载, 加载完才显示
+ * options.clear: 照片是黑底的, 把黑色当成透明 (叠在黑底上与原图一样, 又不会挡住后面的东西)
+ */
+export function photoDisc(radius, { clear = false } = {}) {
+  const material = new THREE.ShaderMaterial({
+    uniforms: { map: { value: null }, opacity: { value: 1 } },
+    vertexShader: 'varying vec2 at; void main() { at = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `
+      uniform sampler2D map; uniform float opacity; varying vec2 at;
+      void main() {
+        vec4 light = texture2D(map, at);
+        ${clear ? 'float bright = max(light.r, max(light.g, light.b)); light = vec4(light.rgb / max(bright, 0.004), bright);' : ''}
+        if (light.a < 0.008) discard;
+        gl_FragColor = vec4(light.rgb, light.a * opacity);
+      }`,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  });
+  const mesh = new THREE.Mesh(new THREE.CircleGeometry(radius, 96), material);
+  let shown = 1;
+  const paint = () => { material.uniforms.opacity.value = shown; mesh.visible = Boolean(material.uniforms.map.value) && shown > 0.004; };
+  paint();
+  let loading = null;
+  return Object.assign(mesh, {
+    wear(path) {
+      loading ??= new Promise((resolve) => {
+        const map = texture(path, (ready) => { material.uniforms.map.value = ready; paint(); resolve(ready.image); });
+        map.colorSpace = THREE.NoColorSpace; // 着色器直接输出屏幕颜色
+      });
+      return loading;
+    },
+    fade(value) { shown = value; paint(); },
+  });
 }
 
 /** 贴图: 带正确的色彩空间和各向异性过滤 */

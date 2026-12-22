@@ -22,13 +22,13 @@ export const SCALES = [
   },
   {
     id: 'localgroup', name: '本星系群', icon: '🌃', page: 'local-group-3d-view.html',
-    size: 1e7 * LIGHT_YEAR, sizeText: '直径约 1000 万光年',
+    size: 1e7 * LIGHT_YEAR, sizeText: '直径约 1,000 万光年',
     story: '银河系和仙女座星系各带着一群小星系，正在互相靠近。这里的每个点都是一个有名字的真实星系。',
   },
   {
     id: 'virgo-supercluster', name: '室女座超星系团', icon: '🌐', page: 'virgo-supercluster-3d-view.html',
     size: 1.1e8 * LIGHT_YEAR, sizeText: '直径约 1.1 亿光年',
-    story: '本星系群只是它边缘的一小撮。中心的室女座星系团有上千个星系，离我们约 5400 万光年。',
+    story: '本星系群只是它边缘的一小撮。中心的室女座星系团有上千个星系，离我们约 5,400 万光年。',
   },
   {
     id: 'laniakea', name: '拉尼亚凯亚', icon: '✨', page: 'laniakea-3d-view.html',
@@ -47,7 +47,7 @@ export const scaleById = (id) => SCALES[scaleIndex(id)] || null;
 export const neighbour = (id, step) => SCALES[scaleIndex(id) + step] || null;
 
 // ── 宇宙标尺: 对数坐标, 每格是上一格的 10 倍 ──────────────
-export const RULER = { min: 6.4, max: 27.3 }; // log10(米)
+export const RULER = { min: 6.4, max: 27.5 }; // log10(米)
 
 /** 长度 → 标尺上的位置, 0 = 最小一端, 1 = 最大一端 */
 export function rulerPosition(metres) {
@@ -65,17 +65,17 @@ export const RULER_MARKS = [
 // ── 中文长度 ──────────────────────────────────────────────
 const significant = (value, digits) => Number(value.toPrecision(digits));
 
-/** 拆成 [数字, 万/亿/万亿] 两段, 后面接单位时不留多余空格 */
+/** 拆成 [数字, 万/亿/万亿/亿亿] 两段, 后面接单位时不留多余空格 */
 function countParts(value, digits = 2) {
   const v = significant(value, digits);
-  for (const [unit, name] of [[1e12, '万亿'], [1e8, '亿'], [1e4, '万']]) {
+  for (const [unit, name] of [[1e16, '亿亿'], [1e12, '万亿'], [1e8, '亿'], [1e4, '万']]) {
     if (v >= unit) return [significant(v / unit, digits).toLocaleString('zh-CN'), name];
   }
   return [v.toLocaleString('zh-CN'), ''];
 }
 
-/** 12742 → “1.3 万”; 9.3e10 → “930 亿” */
-export const formatCount = (value, digits) => countParts(value, digits).join(' ').trim();
+/** 12742 → “1.3 万”; formatCount(9.3e10, '倍') → “930 亿倍” */
+export const formatCount = (value, unit = '', digits) => { const [number, big] = countParts(value, digits); return `${number} ${big}${unit}`.trim(); };
 
 /** 米 → 人能读的中文长度, 例如 “1.3 万公里”、“930 亿光年” */
 export function formatLength(metres, digits) {

@@ -46,9 +46,9 @@ run(async () => {
       const near = target.distanceTo(earth.at) < d ? 1 - THREE.MathUtils.smoothstep(Math.log(d / earth.size), 2.2, 5) : 0;
       return near ? north.set(0, 1, 0).lerp(fromEcliptic(bodyFrame('earth', date).pole), near).normalize() : null;
     },
-    arriving({ globe }) { // 接着地球视图画: 时间拨回现在, 朝着我们的是同一面
+    arriving({ globe }, from) { // 接着地球视图画: 时间拨回现在, 朝着我们的是同一面
       setTime(new Date(), 1);
-      if (!globe) return null;
+      if (!globe || from !== 'smaller') return null;
       const { prime, east, pole } = bodyFrame('earth', date);
       const lat = (globe.lat * Math.PI) / 180, lon = (globe.lon * Math.PI) / 180;
       const mix = (axis) => Math.cos(lat) * (Math.cos(lon) * prime[axis] + Math.sin(lon) * east[axis]) + Math.sin(lat) * pole[axis];
@@ -57,7 +57,8 @@ run(async () => {
         distance: earth.size * distanceForSize(globe.size, HALF_FOV),
       };
     },
-    leaving() {
+    leaving(direction) {
+      if (direction > 0) return null;
       const { x, y, z } = view.camera.position.clone().sub(earth.at);
       return { globe: facing(bodyFrame('earth', date), { x, y: -z, z: y }) };
     },
@@ -308,5 +309,6 @@ run(async () => {
   ]);
   setTime(new Date(), 1);
   view.ready(['sun', 'mercury', 'venus', 'earth', 'moon', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto'].map((id) => ({ id, label: bodies.get(id).name })));
-  Object.assign(window.spaceView, { bodies, setTime, get date() { return date; } });
+  Object.assign(window.spaceView, { bodies, setTime });
+  Object.defineProperty(window.spaceView, 'date', { get: () => date });
 });

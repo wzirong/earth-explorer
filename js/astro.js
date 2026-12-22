@@ -191,20 +191,59 @@ export function equatorialToCartesian(ra, dec, d = 1) {
   };
 }
 
+// 赤道坐标 (J2000) → 银道坐标、超银道坐标的旋转矩阵, 取自 astropy
+const GALACTIC = [[-0.0548756577, -0.873437052, -0.4838350736], [0.4941094372, -0.4448297212, 0.746982184], [-0.8676661376, -0.1980763373, 0.4559838137]];
+const SUPERGALACTIC = [[0.3750155557, 0.3413588719, 0.8618801852], [-0.8983204377, -0.0957271002, 0.42878516], [0.2288749094, -0.9350456903, 0.2707504995]];
+const turn = ([a, b, c]) => ({ x, y, z }) => ({
+  x: a[0] * x + a[1] * y + a[2] * z, y: b[0] * x + b[1] * y + b[2] * z, z: c[0] * x + c[1] * y + c[2] * z,
+});
+/**
+ * 一个倾斜的星系盘在空间里的朝向 (赤道坐标的单位向量)
+ * u: 长轴, 朝方位角 pa 那一端; v: 盘面内与它垂直, 朝 pa + 90° 那一侧 (离我们较远的一侧); normal: 盘面法线, 朝着我们这一面
+ */
+export function discBasis(raDeg, decDeg, paDeg, inclinationDeg) {
+  const [ra, dec, pa, i] = [raDeg, decDeg, paDeg, inclinationDeg].map((degrees) => degrees * RAD);
+  const north = [-Math.sin(dec) * Math.cos(ra), -Math.sin(dec) * Math.sin(ra), Math.cos(dec)];
+  const east = [-Math.sin(ra), Math.cos(ra), 0];
+  const away = [Math.cos(dec) * Math.cos(ra), Math.cos(dec) * Math.sin(ra), Math.sin(dec)];
+  const blend = (f) => { const [x, y, z] = [0, 1, 2].map(f); return { x, y, z }; };
+  return {
+    u: blend((k) => north[k] * Math.cos(pa) + east[k] * Math.sin(pa)),
+    v: blend((k) => (east[k] * Math.cos(pa) - north[k] * Math.sin(pa)) * Math.cos(i) + away[k] * Math.sin(i)),
+    normal: blend((k) => (east[k] * Math.cos(pa) - north[k] * Math.sin(pa)) * Math.sin(i) - away[k] * Math.cos(i)),
+  };
+}
+
+const transpose = (m) => m[0].map((_, i) => m.map((row) => row[i])); // 旋转矩阵的逆
+/** x 轴指向银心, z 轴指向北银极 */
+export const toGalactic = turn(GALACTIC);
+export const fromGalactic = turn(transpose(GALACTIC));
+/** 附近的星系大多铺在 z = 0 的超银道面两侧 */
+export const toSupergalactic = turn(SUPERGALACTIC);
+export const fromSupergalactic = turn(transpose(SUPERGALACTIC));
+
 // ── 宇宙学 (Planck 2018, 平直宇宙) ────────────────────────
 const H0 = 67.66, OMEGA_M = 0.3097, OMEGA_R = 9.1e-5;
 const HUBBLE_DISTANCE_GLY = (299792.458 / H0) * 3.261563777 / 1000;
 
-/** 红移 → 共动距离 (十亿光年): 今天那个天体离我们有多远 */
-export function comovingDistance(z, steps = 400) {
-  // 令 x = ln(1+z), 大红移下被积函数依然平滑; 辛普森法
-  const end = Math.log(1 + z);
-  const f = (x) => {
-    const s = Math.exp(x);
-    return s / Math.sqrt(OMEGA_R * s ** 4 + OMEGA_M * s ** 3 + 1 - OMEGA_M - OMEGA_R);
-  };
+/** 辛普森积分 */
+function integrate(f, end, steps) {
   const h = end / steps;
   let sum = f(0) + f(end);
   for (let i = 1; i < steps; i++) sum += f(i * h) * (i % 2 ? 4 : 2);
-  return HUBBLE_DISTANCE_GLY * (h / 3) * sum;
+  return (h / 3) * sum;
+}
+const expansion = (s) => Math.sqrt(OMEGA_R * s ** 4 + OMEGA_M * s ** 3 + 1 - OMEGA_M - OMEGA_R); // s = 1 + z
+
+/** 红移 → 共动距离 (十亿光年): 今天那个天体离我们有多远。以 ln(1+z) 为自变量, 大红移下被积函数依然平滑 */
+export const comovingDistance = (z, steps = 400) => HUBBLE_DISTANCE_GLY * integrate((x) => Math.exp(x) / expansion(Math.exp(x)), Math.log(1 + z), steps);
+
+/** 红移 → 光出发时宇宙的年龄 (十亿年) */
+export const cosmicAge = (z) => (977.792 / H0) * integrate((x) => 1 / expansion((1 + z) * Math.exp(x)), 18, 800);
+
+/** 共动距离 (十亿光年) → 红移 */
+export function redshiftAt(gly) {
+  let low = 0, high = 1100;
+  for (let i = 0; i < 60; i++) { const middle = (low + high) / 2; if (comovingDistance(middle, 200) < gly) low = middle; else high = middle; }
+  return (low + high) / 2;
 }

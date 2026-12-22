@@ -307,7 +307,8 @@ export function createEarth(container, on) {
       const sun = subsolarPoint(new Date());
       push(sunLabel, Cesium.Cartesian3.fromDegrees(sun.lon, sun.lat, 0), 6);
     }
-    labels.layout(out, insets());
+    const free = insets();
+    labels.layout(out, free, free.blocked);
   }
 
   let insets = () => ({ left: 0, top: 0, right: container.clientWidth, bottom: container.clientHeight });

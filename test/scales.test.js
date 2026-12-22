@@ -33,6 +33,8 @@ test('长度写成人能读的中文', () => {
 
 test('倍数', () => {
   assert.equal(formatCount(sizeRatio('galaxy', 'localgroup')), '100');
-  assert.equal(formatCount(sizeRatio('earth', 'solar')), '71 万');
+  assert.equal(formatCount(sizeRatio('earth', 'solar'), '倍'), '71 万倍');
+  assert.equal(formatCount(sizeRatio('earth', 'observable'), '倍'), '6,900 亿亿倍');
+  assert.equal(formatCount(sizeRatio('laniakea', 'virgo-supercluster'), '个'), '4.7 个');
   assert.equal(sizeRatio('localgroup', 'galaxy'), sizeRatio('galaxy', 'localgroup'));
 });

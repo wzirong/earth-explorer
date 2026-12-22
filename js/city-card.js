@@ -20,7 +20,7 @@ export function cityCard(city, costs) {
     title: city.zh,
     subtitle: [city.country, city.en !== city.zh && city.en].filter(Boolean).join(' · '),
     facts: [
-      ...(city.pop ? [['人口', `约 ${formatCount(city.pop, 3)}`]] : []),
+      ...(city.pop ? [['人口', `约 ${formatCount(city.pop, '人', 3)}`]] : []),
       ['此刻', daylight(city)],
       ['位置', `${latitude}，${longitude}`],
       ...(cost ? cost.facts : []),

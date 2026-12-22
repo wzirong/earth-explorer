@@ -73,10 +73,10 @@
 #ruler .now b { display: none; }
 
 /* ── 现在在哪 ───────────────────────────────────────────── */
-#place { position: absolute; left: calc(var(--ruler) + 16px); top: calc(var(--top) + 14px); max-width: 340px; z-index: 10; pointer-events: none; text-shadow: 0 0 8px #000, 0 1px 3px #000; }
+#place { position: absolute; left: calc(var(--ruler) + 16px); top: calc(var(--top) + 14px); max-width: 400px; z-index: 10; pointer-events: none; text-shadow: 0 0 8px #000, 0 1px 3px #000; }
 #place-name { font-size: 26px; line-height: 1.25; font-weight: 600; text-wrap: balance; }
 #place-size { color: #c9d3dd; }
-#place-story { margin-top: 8px; color: #c9d3dd; max-width: 21em; transition: opacity 1s; }
+#place-story { margin-top: 8px; color: #c9d3dd; max-width: 21em; text-wrap: pretty; transition: opacity 1s; }
 #place.quiet #place-story { opacity: 0; }
 
 /* ── 右侧: 图层 + 资料卡 ────────────────────────────────── */
