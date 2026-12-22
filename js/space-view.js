@@ -69,11 +69,11 @@ export function createSpaceView(options) {
   function setInsets(value) {
     if (value) insets = value;
     for (const side of ['left', 'top', 'right', 'bottom']) document.documentElement.style.setProperty(`--inset-${side}`, `${insets[side]}px`);
+    refit();
     invalidate();
   }
-  setInsets();
   let hudHeight = 0; // 视图自己的控件和图例
-  new ResizeObserver(() => { hudHeight = hud.offsetHeight; invalidate(); }).observe(hud);
+  new ResizeObserver(() => { hudHeight = hud.offsetHeight; refit(); invalidate(); }).observe(hud);
 
   // ── 相机 ────────────────────────────────────────────────
   const ORIGIN = new THREE.Vector3();
@@ -93,6 +93,7 @@ export function createSpaceView(options) {
   let focused = null;
   let cardOpen = false;
   let shift = 0;    // 画面中心上移的比例: 手机上给资料卡让位
+  const lag = new THREE.Vector3(); // 飞行半路被打断时, 注视点离目标还差的那一段: 接着平滑地补上, 不一下子跳过去
 
   const items = new Map();
   const positionOf = (item) => (typeof item.position === 'function' ? item.position() : item.position);
@@ -112,15 +113,27 @@ export function createSpaceView(options) {
   const nearLimit = () => (focused?.nearest ?? (onRoad ? door()?.nearest : null) ?? limits[0]);
   const clampDistance = (value) => Math.max(nearLimit(), Math.min(limits[1], value));
   const settle = () => { goal = { ...now, target: now.target.clone() }; };
+
+  let homeDistance = 0; // 上一次算出来的全景距离
+  /** 窗口大小、界面边距变了, 全景要退多远也就变了: 正停在全景, 或者正往全景飞的, 跟着改, 仍然刚好装得下 */
+  function refit() {
+    if (!now) return;
+    const before = homeDistance;
+    homeDistance = homePose().distance;
+    if (homeDistance === before) return;
+    if (trip?.homeward) trip.to.distance = homeDistance;
+    else if (onRoad && !focused && !trip && Math.abs(now.distance / before - 1) < 0.01) { now.distance = homeDistance; settle(); }
+  }
   const secondsFor = (length) => (reducedMotion() ? 0.001 : Math.max(0.7, Math.min(4.5, 0.6 + length * 0.27)));
 
-  /** 飞到 pose。item: 目标是会动的东西, 边飞边追; alongRoad: 沿主路缩放 */
-  function flyTo(pose, { item = null, alongRoad = false, seconds } = {}) {
+  /** 飞到 pose。item: 目标是会动的东西, 边飞边追; alongRoad: 沿主路缩放; homeward: 目的地是全景 */
+  function flyTo(pose, { item = null, alongRoad = false, homeward = false, seconds } = {}) {
     const from = { ...now, target: now.target.clone() };
     const to = { ...now, ...pose };
     to.yaw = nearestTurn(now.yaw, to.yaw);
     const gap = alongRoad ? 0 : from.target.distanceTo(item ? positionOf(item) : to.target);
-    trip = { from, to, item, alongRoad, t: 0, seconds: seconds ?? secondsFor(flight(from.distance, to.distance, gap).length) };
+    lag.set(0, 0, 0);
+    trip = { from, to, item, alongRoad, homeward, t: 0, seconds: seconds ?? secondsFor(flight(from.distance, to.distance, gap).length) };
     invalidate();
   }
 
@@ -151,14 +164,17 @@ export function createSpaceView(options) {
       now.pitch = mix(now.pitch, goal.pitch, k);
       now.target.lerp(goal.target, k);
     }
+    const closing = Boolean(focused) && lag.lengthSq() > 0;
     if (focused) { // 跟着会动的目标走, 不滞后
-      goal.target.copy(positionOf(focused));
-      now.target.copy(goal.target);
+      lag.multiplyScalar(Math.exp(-dt * 5));
+      if (lag.length() < now.distance * 1e-4) lag.set(0, 0, 0);
+      now.target.copy(positionOf(focused)).add(lag);
+      goal.target.copy(now.target);
     } else if (onRoad) {
       road(goal.distance, goal.target);
       road(now.distance, now.target);
     }
-    return shifting || drift > 1e-5;
+    return shifting || closing || drift > 1e-5;
   }
 
   const UP = new THREE.Vector3(0, 1, 0);
@@ -204,6 +220,7 @@ export function createSpaceView(options) {
     if (trip) {
       onRoad = trip.alongRoad;
       trip = null;
+      if (focused) lag.copy(now.target).sub(positionOf(focused));
       settle();
     }
     tell('interact');
@@ -369,6 +386,7 @@ export function createSpaceView(options) {
     const had = focused || cardOpen;
     if (trip?.item) { trip.to.target = positionOf(trip.item).clone(); trip.item = null; }
     focused = null;
+    lag.set(0, 0, 0);
     cardOpen = false;
     document.body.classList.remove('has-card');
     cardBox.hidden = true;
@@ -382,7 +400,7 @@ export function createSpaceView(options) {
     deselect(true);
     const alongRoad = scratch.copy(road(now.distance, new THREE.Vector3())).sub(now.target).length() < now.distance * 1e-3;
     onRoad = true;
-    flyTo(homePose(), { alongRoad, seconds });
+    flyTo(homePose(), { alongRoad, homeward: true, seconds });
   }
 
   // ── 渲染循环: 有变化才画 ────────────────────────────────
@@ -428,11 +446,10 @@ export function createSpaceView(options) {
   function resize() {
     const width = container.clientWidth, height = container.clientHeight;
     if (!width || !height) return;
-    const atHome = onRoad && !focused && !trip && now && Math.abs(now.distance / homePose().distance - 1) < 0.01;
     renderer.setSize(width, height);
     setViewport(width, height, renderer.getPixelRatio());
     camera.aspect = width / height;
-    if (atHome) { now = { ...now, distance: homePose().distance }; settle(); } // 全景状态下改窗口大小, 仍然装得下
+    refit();
     invalidate();
   }
   new ResizeObserver(() => { resize(); if (active && now) draw(); }).observe(container);
@@ -479,15 +496,17 @@ export function createSpaceView(options) {
   addEventListener('keydown', (event) => {
     if (event.metaKey || event.ctrlKey || event.altKey || !SHELL_KEYS.has(event.key) || event.target.closest?.('input, select')) return;
     if (event.key === '/' || event.key.startsWith('Arrow')) event.preventDefault();
-    if (EMBEDDED) tell('key', { key: event.key });
+    if (EMBEDDED) tell('key', { key: event.key, held: event.repeat });
     else if (event.key === 'ArrowUp') zoomBy(-0.3);
     else if (event.key === 'ArrowDown') zoomBy(0.3);
     else if (event.key === '0') goHome();
     else if (event.key === 'Escape') deselect();
   });
 
+  setInsets();
   resize();
   now = homePose();
+  homeDistance = now.distance;
   settle();
 
   // ── 给各视图用的接口 ────────────────────────────────────
@@ -510,6 +529,7 @@ export function createSpaceView(options) {
     ready(targets = []) {
       hudHeight = hud.offsetHeight;
       now = homePose();
+      homeDistance = now.distance;
       road(now.distance, now.target);
       settle();
       draw(); // 先编译着色器、上传数据, 进来时就不卡

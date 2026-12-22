@@ -45,20 +45,20 @@ function facts(record, fields) {
 }
 
 const key = (name, country) => `${normalize(name)}|${country}`;
+const isRecord = (value) => Boolean(value) && typeof value === 'object'; // 数据来自外部接口, 不保证每条都完好
+const dated = (source, updated) => (updated ? `${source}，${updated} 更新` : source);
 
 /** 两份接口的原始 JSON (任何一份都可以是 null) → Map */
 export function indexCosts(china, world) {
   const index = new Map();
-  for (const record of Array.isArray(world?.cities) ? world.cities : []) {
+  for (const record of Array.isArray(world?.cities) ? world.cities.filter(isRecord) : []) {
     const country = COUNTRY[record.country_zh] || record.country_zh;
-    const entry = { facts: facts(record, WORLD_FIELDS), source: `citycost.cn / ReloMap (CC BY-NC 4.0)，${world.updated} 更新` };
-    for (const name of [record.city_en, record.city_zh]) index.set(key(name, country), entry);
+    const entry = { facts: facts(record, WORLD_FIELDS), source: dated('citycost.cn / ReloMap (CC BY-NC 4.0)', world.updated) };
+    for (const name of [record.city_en, record.city_zh]) if (name) index.set(key(name, country), entry);
   }
   // 国内十城在两份里都有, 中国这份更细 (有月薪和房价), 后写入以它为准
   for (const [name, record] of Object.entries(china?.cities || {})) {
-    index.set(key(name, '中国'), {
-      facts: facts(record, CHINA_FIELDS), source: `citycost.cn，${china.updated} 更新`,
-    });
+    if (isRecord(record)) index.set(key(name, '中国'), { facts: facts(record, CHINA_FIELDS), source: dated('citycost.cn', china.updated) });
   }
   return index;
 }
@@ -66,17 +66,18 @@ export function indexCosts(china, world) {
 /** 同名城市很多 (美国和哥斯达黎加都有圣何塞), 所以一定连国家一起比 */
 export const costFor = (index, city) => index.get(key(city.zh, city.country)) || index.get(key(city.en, city.country)) || null;
 
-async function firstJson(urls, fetchImpl) {
+async function firstJson(urls, fetchImpl, patience) {
   for (const url of urls) {
     try {
-      const response = await fetchImpl(url);
+      const response = await fetchImpl(url, { signal: AbortSignal.timeout?.(patience) });
       if (response.ok) return await response.json();
     } catch { /* 换下一个地址 */ }
   }
   return null;
 }
 
-export async function loadCosts(fetchImpl = fetch) {
-  const [china, world] = await Promise.all([firstJson(COST_URLS.china, fetchImpl), firstJson(COST_URLS.world, fetchImpl)]);
+/** patience: 每个地址最多等多少毫秒。有的服务器收了请求却一直不回话 */
+export async function loadCosts(fetchImpl = fetch, patience = 8000) {
+  const [china, world] = await Promise.all([COST_URLS.china, COST_URLS.world].map((urls) => firstJson(urls, fetchImpl, patience)));
   return indexCosts(china, world);
 }

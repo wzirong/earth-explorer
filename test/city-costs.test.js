@@ -34,3 +34,21 @@ test('线上接口不通时用离线副本, 都没有也不报错', async () => 
   assert.deepEqual(costFor(offline, { zh: '上海', en: 'Shanghai', country: '中国' }).facts, [['新房均价', '¥76,386/㎡']]);
   assert.equal((await loadCosts(async () => { throw new Error('offline'); })).size, 0);
 });
+
+test('接口里混进坏记录, 只丢掉那一条', () => {
+  const messy = indexCosts({ cities: { 北京: null, 广州: '维护中', 上海: { 卡布奇诺: 30 } } }, { cities: [null, 7, { city_en: 'Lahore', city_zh: '', country_zh: '巴基斯坦', meal_cny: 12 }] });
+  assert.equal(costFor(messy, { zh: '北京', en: 'Beijing', country: '中国' }), null);
+  assert.deepEqual(costFor(messy, { zh: '上海', en: 'Shanghai', country: '中国' }), { facts: [['卡布奇诺', '¥30']], source: 'citycost.cn' }, '没写更新时间就不提');
+  assert.ok(costFor(messy, { zh: '拉合尔', en: 'Lahore', country: '巴基斯坦' }));
+  assert.equal(costFor(messy, { zh: '萨希瓦尔', en: '', country: '巴基斯坦' }), null, '没有外文名的城市不能对上另一座没有中文名的');
+});
+
+test('服务器收了请求却不回话, 过一会儿就换离线副本', { timeout: 2000 }, async (t) => {
+  const alive = setInterval(() => {}, 20); // AbortSignal.timeout 自己不会让 Node 等着
+  t.after(() => clearInterval(alive));
+  const silent = (url, { signal } = {}) => (url.startsWith('http')
+    ? new Promise((_, reject) => { signal?.addEventListener('abort', () => reject(signal.reason)); })
+    : Promise.resolve({ ok: true, json: async () => ({ cities: { 上海: { 新房均价: 76386 } } }) }));
+  const costs = await loadCosts(silent, 60);
+  assert.ok(costFor(costs, { zh: '上海', en: 'Shanghai', country: '中国' }));
+});

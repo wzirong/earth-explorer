@@ -26,6 +26,13 @@ test('固定日期的图层不联网; 查询失败时仍给出可用日期', asy
   assert.equal(await resolveDay(layerById('viirs'), { fetchImpl: stopped, now }), '2026-11-02');
 });
 
+test('GIBS 收了请求却不回话, 过一会儿就按日历猜', { timeout: 2000 }, async (t) => {
+  const alive = setInterval(() => {}, 20); // AbortSignal.timeout 自己不会让 Node 等着
+  t.after(() => clearInterval(alive));
+  const silent = (_url, { signal } = {}) => new Promise((_, reject) => { signal?.addEventListener('abort', () => reject(signal.reason)); });
+  assert.equal(await resolveDay(layerById('viirs'), { fetchImpl: silent, now, patience: 60 }), '2026-12-21');
+});
+
 test('地址里的格式和层级与 GIBS 目录一致', () => {
   assert.match(tileUrl(layerById('blackMarble'), '2016-01-01'), /VIIRS_Black_Marble\/default\/2016-01-01\/GoogleMapsCompatible_Level8\/\{z\}\/\{y\}\/\{x\}\.png$/);
   assert.match(domainsUrl(layerById('precipitation')), /IMERG_Precipitation_Rate\/default\/GoogleMapsCompatible_Level6\/all\/all\.xml$/);

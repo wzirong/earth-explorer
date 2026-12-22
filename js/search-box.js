@@ -2,7 +2,8 @@
 import { h } from './dom.js';
 import { search } from './search.js';
 
-export function createSearchBox(input, list, { getIndex, onPick }) {
+/** partial() 为真: 数据还没到齐, 查不到不等于没有。数据到了以后调用返回的 refresh() */
+export function createSearchBox(input, list, { getIndex, onPick, partial = () => false }) {
   let results = [];
   let active = -1;
 
@@ -33,18 +34,19 @@ export function createSearchBox(input, list, { getIndex, onPick }) {
     const text = input.value;
     if (!text.trim()) { results = []; close(); return; }
     const index = await getIndex();
-    if (text !== input.value) return; // 等索引时又打了新字
+    if (text !== input.value || document.activeElement !== input) return; // 等索引时又打了新字, 或者已经不搜了
     results = search(index, text);
     list.replaceChildren(...results.length
       ? results.map((entry, i) => h('li', {
-        id: `search-option-${i}`, role: 'option', onpointerdown: (event) => { event.preventDefault(); pick(entry); },
+        id: `search-option-${i}`, role: 'option', onclick: () => pick(entry),
       }, h('b', {}, entry.label), h('span', {}, entry.hint), h('i', {}, entry.kind)))
-      : [h('li', { class: 'empty' }, `没有找到“${text.trim()}”，换个中文名或英文名试试`)]);
+      : [h('li', { class: 'empty' }, partial() ? '城市还在加载，马上就好…' : `没有找到“${text.trim()}”，换个中文名或英文名试试`)]);
     list.hidden = false;
     input.setAttribute('aria-expanded', 'true');
     if (results.length) highlight(0);
   }
 
+  list.addEventListener('mousedown', (event) => event.preventDefault()); // 焦点留在输入框里, 列表才不会在点中之前就收起来
   input.addEventListener('input', refresh);
   input.addEventListener('focus', () => { getIndex(); if (input.value) { input.select(); refresh(); } });
   input.addEventListener('blur', close);
@@ -58,4 +60,5 @@ export function createSearchBox(input, list, { getIndex, onPick }) {
       if (results.length) highlight((active + (event.key === 'ArrowDown' ? 1 : -1) + results.length) % results.length);
     }
   });
+  return { refresh };
 }

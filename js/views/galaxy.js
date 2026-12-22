@@ -52,6 +52,7 @@ run(async () => {
   picture.rotation.x = -Math.PI / 2;
   disc.add(picture);
   const image = await Promise.race([picture.wear(PICTURE), new Promise((_, reject) => { setTimeout(() => reject(new Error('盘面贴图加载超时')), 20000); })]);
+  if (!image) throw new Error('盘面贴图没有下载下来');
 
   // 沿着图上的旋臂撒一层恒星, 走近了盘面才有厚度、有细节
   const stars = scatter(image, 9000);

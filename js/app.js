@@ -35,7 +35,12 @@ function notify(text, { action, run, seconds = 6 } = {}) {
   clearTimeout(noticeTimer);
   if (seconds) noticeTimer = setTimeout(() => { box.hidden = true; }, seconds * 1000);
 }
-const dismiss = () => { clearTimeout(noticeTimer); $('#notice').hidden = true; };
+function dismiss() {
+  clearTimeout(noticeTimer);
+  if (state.scale === 'earth' && earth?.broken) explainBroken(); else $('#notice').hidden = true;
+}
+/** 地球画不下去了, 只有重新载入才行 (地址里记着停在哪)。留在地球上时这句话一直在 */
+const explainBroken = () => notify('地球画面停住了，可能是显存被系统收回了', { action: '重新载入', run: () => location.reload(), seconds: 0 });
 
 // ── 地址栏 ────────────────────────────────────────────────
 const urlNow = () => formatState({ ...state, lighting: earth?.options.lighting }) || location.pathname;
@@ -68,7 +73,7 @@ function clearFocus() {
 }
 
 // ── 视图 (iframe) ─────────────────────────────────────────
-const views = new Map(); // 尺度 id → { frame, ready: Promise, targets, source, used }
+const views = new Map(); // 尺度 id → { frame, ready: Promise, timer, targets, source, used }
 const windowOf = (id) => views.get(id)?.frame.contentWindow;
 const tell = (id, type, payload) => send(windowOf(id), type, payload);
 
@@ -80,12 +85,18 @@ function openView(id) {
   view.ready = new Promise((resolve, reject) => {
     view.resolve = resolve;
     view.reject = reject;
-    view.timer = setTimeout(() => reject(new Error('timeout')), READY_TIMEOUT);
   });
-  view.ready.catch(() => {});
+  view.ready.catch(() => { if (views.get(id) === view) closeView(id); }); // 没打开成的不留着, 下次去时重新来过
+  allowTime(view);
   views.set(id, view);
   $('#stage').append(frame);
   return view;
+}
+
+/** 从现在起, 最多再等它 READY_TIMEOUT 毫秒 */
+function allowTime(view) {
+  clearTimeout(view.timer);
+  view.timer = setTimeout(() => view.reject(new Error('timeout')), READY_TIMEOUT);
 }
 
 function closeView(id) {
@@ -96,8 +107,9 @@ function closeView(id) {
   views.delete(id);
 }
 
+let fading = null; // 正在淡出的那个尺度, 淡完之前不能收
 function trimViews() {
-  const spare = [...views].filter(([id]) => id !== state.scale && id !== travelling)
+  const spare = [...views].filter(([id]) => id !== state.scale && id !== travelling && id !== fading)
     .sort(([, a], [, b]) => a.used - b.used);
   while (views.size > MAX_LIVE_VIEWS && spare.length) closeView(spare.shift()[0]);
 }
@@ -126,37 +138,42 @@ let travelling = null;
 
 const elementOf = (id) => (id === 'earth' ? $('#earth') : views.get(id).frame);
 
-/** link: 滚动穿过来时, 上一个画面交接的镜头 (朝向、距离等), 见 space-view.js */
-async function goTo(id, { focus = null, url = 'push', link = null } = {}) {
-  if (!scaleById(id)) return;
-  const ticket = ++journey;
+/** 用户决定去哪儿了: 还在路上的上一趟作废 */
+function setOff() {
+  travelling = null;
   dismiss();
+  return ++journey;
+}
+
+/** 到了返回 true; 打不开, 或者半路改了主意, 返回 false。link: 滚动穿过来时, 上一个画面交接的镜头 (朝向、距离等), 见 space-view.js */
+async function goTo(id, { focus = null, url = 'push', link = null } = {}) {
+  if (!scaleById(id)) return false;
+  const ticket = setOff();
   if (id === state.scale) {
-    travelling = null;
     if (focus) focusOn(focus, url); else resetView(url);
-    return;
+    return true;
   }
   if (id !== 'earth') {
     const view = openView(id);
     travelling = id;
     view.used = performance.now();
+    if (view.timer) allowTime(view); // 预先加载可能早就开始了, 用户点了以后重新计时
     const slow = setTimeout(() => ticket === journey && notify(`正在前往${scaleById(id).name}…`, { seconds: 0 }), 400);
     try {
       await view.ready;
     } catch {
-      if (ticket !== journey) return;
+      if (ticket !== journey) return false;
       travelling = null;
-      closeView(id);
       notify(`${scaleById(id).name}没有加载出来`, { action: '重试', run: () => goTo(id, { focus, url }), seconds: 0 });
-      return;
+      return false;
     } finally {
       clearTimeout(slow);
     }
-    if (ticket !== journey) return;
-    dismiss();
+    if (ticket !== journey) return false;
   }
   travelling = null;
   arrive(id, focus, url, link);
+  return true;
 }
 
 // 这几处两边画的是同一样东西, 直接叠化就是连续的; 其余的用推拉过渡
@@ -172,15 +189,20 @@ function arrive(id, focus, url, link) {
   $('#hover').hidden = true;
   Object.assign(state, { scale: id, focus });
   document.body.dataset.scale = id;
+  dismiss();
+  if (id === 'earth') { followButton(); setRegion('all'); } // 镜头回到全景, 上次选的洲也不再算数
 
   for (const element of document.querySelectorAll('.view')) element.classList.remove('active', 'shrink', 'grow');
   if (from === 'earth' && id === 'solar') link = { globe: earth?.globe() };
   const seamless = link && SEAMLESS.has(outward ? `${from} ${id}` : `${id} ${from}`);
   if (!seamless) leaving.classList.add(outward ? 'shrink' : 'grow');
   entering.classList.add('active');
+  fading = from;
   setTimeout(() => {
+    if (fading === from) fading = null;
     if (state.scale === from) return; // 又折回来了
     if (from === 'earth') earth?.pause(); else tell(from, 'pause');
+    trimViews();
   }, 700);
   ruler.setScale(id);
   describePlace(id, from);
@@ -220,7 +242,12 @@ function resetView(url) {
   if (url) saveUrl(url);
 }
 
-const zoom = (factor) => (state.scale === 'earth' ? earth?.zoom(factor) : tell(state.scale, 'zoom', { factor }));
+/** held: 按住键不放时的连发 */
+function zoom(factor, held) {
+  if (state.scale !== 'earth') { tell(state.scale, 'zoom', { factor }); return; }
+  earthMoved = true;
+  earth?.zoom(factor, held);
+}
 
 /** 滚到头了还在滚 → 去隔壁尺度。滚动产生的换尺度不塞进后退历史 */
 function crossOver(direction, link = null) {
@@ -253,9 +280,13 @@ function paintTargets() {
       { label: '全景', pressed: !state.focus, run: () => goTo(state.scale) },
       ...(views.get(state.scale)?.targets || []).map(({ id, label }) => ({ label, pressed: state.focus === id, run: () => focusOn(id) })),
     ];
-  $('#targets').replaceChildren(...chips.map(({ label, pressed, run }) => h('button', {
+  const row = $('#targets');
+  const focused = row.contains(document.activeElement) ? document.activeElement.textContent : null;
+  row.replaceChildren(...chips.map(({ label, pressed, run }) => h('button', {
     type: 'button', 'aria-pressed': String(pressed), onclick: run,
   }, label)));
+  // 按钮是重新做的, 键盘焦点要跟过来, 不然又得从页面开头一路 Tab
+  if (focused !== null) ([...row.children].find((chip) => chip.textContent === focused) || row.firstChild).focus({ preventScroll: true });
   if (NARROW.matches) $('#targets [aria-pressed="true"]')?.scrollIntoView({ inline: 'center', block: 'nearest' });
   shareInsets();
 }
@@ -286,6 +317,7 @@ function setRegion(id) {
 }
 
 function goRegion(id, seconds, url = 'push') {
+  setOff();
   followButton();
   closeCard();
   state.focus = null;
@@ -303,12 +335,15 @@ const findCity = (key) => cities.find((city) => cityKey(city) === key) || cities
 
 function pickCity(city, url = 'push') {
   if (!city) return;
+  setOff();
   followButton();
+  if (!city.point.show) setRegion('all'); // 被大洲筛掉的城市, 去看它就不能再筛
   state.focus = cityKey(city);
   earth.flyToCity(city, NARROW.matches ? 0.45 : 0);
   openCity = city;
   showCard(cityCard(city, costs));
   openCity = city;
+  paintTargets();
   if (url) saveUrl(url);
 }
 
@@ -321,7 +356,7 @@ function onLayer({ def, lit, state: status, day }) {
   imagery = def.source ? [`影像 ${def.source}`, day].filter(Boolean).join('，') : '';
   if (status === 'failed') {
     imagery = '影像 本地底图';
-    notify('NASA 的卫星影像暂时连不上，先显示本地底图', { action: '重试', run: () => earth.setLayer(def.id), seconds: 10 });
+    if (state.scale === 'earth') notify('NASA 的卫星影像暂时连不上，先显示本地底图', { action: '重试', run: () => earth.setLayer(def.id), seconds: 10 });
   }
   const { legend } = def;
   $('#legend').hidden = !legend;
@@ -385,7 +420,7 @@ let indexPromise = null;
 function searchIndex() {
   indexPromise ??= fetch('data/local_group_3d.json').then((response) => response.json()).catch(() => []).then((galaxies) => buildIndex([
     ...cities.map((city) => ({
-      label: city.zh, hint: city.country, kind: '城市', weight: cityWeight(city.pop), keys: [city.zh, city.en, city.pinyin], scale: 'earth', focus: cityKey(city),
+      label: city.zh, hint: city.country, kind: '城市', weight: cityWeight(city.pop), keys: [city.zh, city.en, city.pinyin], also: [city.country], scale: 'earth', focus: cityKey(city),
     })),
     ...SCALES.map((scale) => ({ label: scale.name, hint: scale.sizeText, kind: '尺度', weight: 1, keys: [scale.name, scale.id], scale: scale.id, focus: null })),
     ...catalogSearchEntries(),
@@ -395,14 +430,16 @@ function searchIndex() {
 }
 
 // ── 键盘 ──────────────────────────────────────────────────
-function onKey(key) {
+function onKey(key, held = false) {
   if ($('#help-dialog').open) return;
-  if (key === 'ArrowRight' || key === 'ArrowLeft') {
+  if (key === 'ArrowUp' || key === 'ArrowDown') { // 按住不放时一小步一小步, 连起来就是匀速
+    const step = held ? 1.08 : 1.35;
+    zoom(key === 'ArrowUp' ? 1 / step : step, held);
+  } else if (held) return; // 别的键按住不放只算一次
+  else if (key === 'ArrowRight' || key === 'ArrowLeft') {
     const next = neighbour(travelling || state.scale, key === 'ArrowRight' ? 1 : -1);
     if (next) goTo(next.id);
-  } else if (key === 'ArrowUp') zoom(1 / 1.35);
-  else if (key === 'ArrowDown') zoom(1.35);
-  else if (/^[1-7]$/.test(key)) goTo(SCALES[key - 1].id);
+  } else if (/^[1-7]$/.test(key)) goTo(SCALES[key - 1].id);
   else if (key === '0') goTo(state.scale);
   else if (key === '/') $('#search-input').focus();
   else if (key === '?') $('#help-dialog').showModal();
@@ -424,7 +461,7 @@ receive((source) => [...views.keys()].find((id) => windowOf(id) === source), {
   ready({ targets, source }, id) {
     const view = views.get(id);
     clearTimeout(view.timer);
-    Object.assign(view, { targets, source });
+    Object.assign(view, { targets, source, timer: 0 });
     view.resolve();
   },
   failed(_message, id) { views.get(id)?.reject(new Error('view failed')); },
@@ -440,7 +477,7 @@ receive((source) => [...views.keys()].find((id) => windowOf(id) === source), {
   },
   uncard(_message, id) { if (id === state.scale) { closeCard(); state.focus = null; paintTargets(); saveUrl('replace'); } },
   interact() { tour.stop(); $('#ruler').classList.remove('open'); },
-  key({ key }) { tour.stop(); if (SHELL_KEYS.has(key)) onKey(key); },
+  key({ key, held }) { tour.stop(); if (SHELL_KEYS.has(key)) onKey(key, held); },
 });
 
 addEventListener('keydown', (event) => {
@@ -449,7 +486,7 @@ addEventListener('keydown', (event) => {
   if (typing || !SHELL_KEYS.has(event.key)) return;
   if (event.key === '/' || event.key.startsWith('Arrow')) event.preventDefault();
   tour.stop();
-  onKey(event.key);
+  onKey(event.key, event.repeat);
 });
 for (const type of ['pointerdown', 'wheel']) {
   addEventListener(type, (event) => {
@@ -460,20 +497,21 @@ for (const type of ['pointerdown', 'wheel']) {
 }
 $('#brand').addEventListener('click', () => goTo('earth'));
 $('#help').addEventListener('click', () => $('#help-dialog').showModal());
-addEventListener('popstate', () => restore(parseState(location.search), null));
-window.earthExplorerDesktop?.onGoToScale((id) => goTo(id)); // 桌面版菜单
+addEventListener('popstate', () => { tour.stop(); restore(parseState(location.search), null); });
+window.earthExplorerDesktop?.onGoToScale((id) => { tour.stop(); goTo(id); }); // 桌面版菜单
 
 async function restore(target, url = 'replace') {
   if (target.scale !== 'earth') { await goTo(target.scale, { focus: target.focus, url }); return; }
   if (state.scale !== 'earth') { state.focus = null; await goTo('earth', { url: null }); }
+  setOff();
   if (target.layer && layerById(target.layer) && target.layer !== earth.layer.id) earth.setLayer(target.layer);
+  setRegion(target.region || 'all');
   const city = target.focus && findCity(target.focus);
   if (city) pickCity(city, null);
   else if (target.region) goRegion(target.region, undefined, null);
   else {
     closeCard();
     state.focus = null;
-    setRegion('all');
     earth.flyTo(target.camera || earth.home(), booted ? 1.2 : 0);
     paintTargets();
   }
@@ -495,7 +533,7 @@ async function boot() {
         box.style.left = `${Math.min(x + 14, innerWidth - 160)}px`;
         box.style.top = `${y - 10}px`;
       },
-      move: onMove, layer: onLayer, exit: crossOver,
+      move: onMove, layer: onLayer, exit: crossOver, broken: () => { if (state.scale === 'earth') explainBroken(); },
     });
   } catch (error) {
     console.error(error);
@@ -518,9 +556,9 @@ async function boot() {
   paintTargets();
   setTimeout(finishLoading, 600);
 
-  createSearchBox($('#search-input'), $('#search-results'), {
-    getIndex: searchIndex,
-    onPick: ({ scale, focus }) => { tour.stop(); if (scale === 'earth' && focus) setRegion('all'); goTo(scale, { focus }); },
+  let loading = true; // 城市还没到齐
+  const searchBox = createSearchBox($('#search-input'), $('#search-results'), {
+    getIndex: searchIndex, partial: () => loading, onPick: ({ scale, focus }) => { tour.stop(); goTo(scale, { focus }); },
   });
 
   // 指定了宇宙里的尺度就直接过去, 不等城市数据
@@ -534,17 +572,21 @@ async function boot() {
     earth.setCities(rows.map(([zh, en, pinyin, country, continent, lat, lon, pop]) => ({ zh, en, pinyin, country, continent, lat, lon, pop })));
     cities = earth.cities;
     indexPromise = null;
-    cityCount = cities.length;
+    setRegion(state.region); // 城市没到时就选了洲的, 现在补上
     paintStatus();
   } catch (error) {
     console.error(error);
     notify('城市数据没有加载出来', { action: '刷新', run: () => location.reload(), seconds: 0 });
   }
-  if (!elsewhere) { restore(start); preloadNext(); }
+  loading = false;
+  searchBox.refresh();
+  // 城市到得慢时, 用户可能已经自己动手了, 那就不再摆回开头的画面
+  if (!elsewhere && !journey && !earthMoved) restore(start);
+  if (state.scale === 'earth' && !travelling) preloadNext();
   booted = true;
   if (start.back) setTimeout(() => goTo('earth'), 2500);
 
-  costs = await loadCosts();
+  costs = await loadCosts().catch((error) => { console.error(error); return new Map(); });
   earth.markCosts((city) => Boolean(costFor(costs, city)));
   if (openCity && state.scale === 'earth') showCard(cityCard(openCity, costs));
 }

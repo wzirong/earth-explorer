@@ -12,6 +12,7 @@ const STOPS = [
 ];
 const SECONDS = 9;
 
+/** go(尺度, 目标) → Promise<到了没有> */
 export function createTour({ button, go, narrate }) {
   let timer = 0;
   let running = false;
@@ -25,8 +26,9 @@ export function createTour({ button, go, narrate }) {
     if (!running) return;
     if (i >= STOPS.length) { stop(); return; }
     const { scale, focus, text } = STOPS[i];
-    await go(scale, focus);
+    const arrived = await go(scale, focus);
     if (!running) return;
+    if (!arrived) { stop(); return; } // 画面没打开, 就别对着空处讲解
     if (text) narrate(text);
     timer = setTimeout(step, SECONDS * 1000, i + 1);
   }

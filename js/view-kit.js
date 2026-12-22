@@ -174,7 +174,7 @@ export async function starfield(toView, { strength = 1 } = {}) {
 }
 
 /**
- * 贴在圆盘上的一张照片, 躺在 xy 平面里。返回的 wear(路径) 开始加载, 加载完才显示
+ * 贴在圆盘上的一张照片, 躺在 xy 平面里。wear(路径) 开始加载, 加载完才显示, 返回 Promise<图片>, 没下载下来是 null
  * options.clear: 照片是黑底的, 把黑色当成透明 (叠在黑底上与原图一样, 又不会挡住后面的东西)
  */
 export function photoDisc(radius, { clear = false } = {}) {
@@ -199,7 +199,7 @@ export function photoDisc(radius, { clear = false } = {}) {
   return Object.assign(mesh, {
     wear(path) {
       loading ??= new Promise((resolve) => {
-        const map = texture(path, (ready) => { material.uniforms.map.value = ready; paint(); resolve(ready.image); });
+        const map = texture(path, (ready) => { material.uniforms.map.value = ready; paint(); resolve(ready.image); }, () => resolve(null));
         map.colorSpace = THREE.NoColorSpace; // 着色器直接输出屏幕颜色
       });
       return loading;
@@ -210,8 +210,8 @@ export function photoDisc(radius, { clear = false } = {}) {
 
 /** 贴图: 带正确的色彩空间和各向异性过滤 */
 const loader = new THREE.TextureLoader();
-export function texture(path, onLoad) {
-  const map = loader.load(path, onLoad);
+export function texture(path, onLoad, onError) {
+  const map = loader.load(path, onLoad, undefined, onError);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 8;
   return map;

@@ -169,6 +169,7 @@ run(async () => {
     const members = entries.filter((entry) => entry.family === family);
     return h('li', { style: { '--dot': members.at(-1).colour } }, `${label} ${members.length}`);
   })));
-  await milkyway.wear(PICTURE);
+  // 银河系的照片最显眼, 等它一会儿; 没来也照样打开, 先画成一个点
+  await Promise.race([milkyway.wear(PICTURE), new Promise((resolve) => { setTimeout(resolve, 8000); })]);
   view.ready(entries.filter(({ wiki }) => wiki).sort((a, b) => (PRIORITY[b.id] || 5) - (PRIORITY[a.id] || 5)).map(({ id, short, name }) => ({ id, label: short || name })));
 });

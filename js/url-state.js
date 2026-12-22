@@ -1,4 +1,5 @@
 // 地址栏 ↔ 画面状态。纯函数, 由 test/url-state.test.js 覆盖
+import { EARTH_HEIGHT } from './globe-handover.js';
 import { scaleById } from './scales.js';
 
 const REGION_ALIASES = {
@@ -12,7 +13,8 @@ function parseView(text) {
   if (REGION_IDS.has(region)) return { region };
   const [lat, lon, height] = text.split(',').map((part) => (part.trim() ? Number(part) : NaN));
   if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 360)) return {};
-  return { camera: { lat, lon, height: height > 0 ? height : 5e6 } };
+  const sensible = Number.isFinite(height) && height > 0 ? height : 5e6;
+  return { camera: { lat, lon, height: Math.max(EARTH_HEIGHT.min, Math.min(EARTH_HEIGHT.max, sensible)) } };
 }
 
 /** 地址里的查询串 → 状态。2025 年的旧参数 (solar=1、galaxy=1、view=china …) 继续有效 */

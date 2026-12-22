@@ -26,6 +26,7 @@ const SPEEDS = [
 run(async () => {
   let date = new Date();
   let rate = 1;
+  let live = true; // 钟走的就是现在, 而不是用户另外选的某个时刻
 
   const bodies = new Map(SOLAR.map((entry) => [entry.id, {
     ...entry, at: new THREE.Vector3(), size: (OBLATE[entry.id]?.[0] ?? entry.radius) / AU_KM, turn: null,
@@ -254,6 +255,7 @@ run(async () => {
   function setTime(value, speed) {
     date = new Date(Math.max(POSITIONS_VALID.from, Math.min(POSITIONS_VALID.to - DAY * 1000, value)));
     rate = speed;
+    live = rate === 1 && Math.abs(date - Date.now()) < 60000;
     speeds.forEach((button, i) => button.setAttribute('aria-pressed', String(SPEEDS[i].rate === rate)));
     place();
     paintTime();
@@ -286,17 +288,19 @@ run(async () => {
     readout.textContent = parts.join('　');
   }
 
-  let sinceDraw = 0, sincePaint = 0;
+  let sinceDraw = 0, sincePaint = 0, drawn = 0;
   view.onFrame((dt) => {
     sinceDraw += dt;
     sincePaint += dt;
-    const next = new Date(date.getTime() + dt * 1000 * rate);
+    // 实时就直接看系统的钟: 标签页在后台、电脑睡着的时候没有画面, 靠一帧帧累加会越走越慢
+    const next = live ? new Date() : new Date(date.getTime() + dt * 1000 * rate);
     const ended = next > POSITIONS_VALID.to - DAY * 1000;
     if (ended && rate > 1) setTime(next, 1); else date = next;
     if (sincePaint > 0.2) { sincePaint = 0; paintTime(); }
     // 实时流速下几秒钟看不出变化, 不必每帧重画
-    if (rate === 1 && sinceDraw < 5) return false;
+    if (rate === 1 && Math.abs(date - drawn) < 5000) return false;
     place(sinceDraw);
+    drawn = date;
     sinceDraw = 0;
     return true;
   });

@@ -1,7 +1,7 @@
 // 地球视图: Cesium 地球 + NASA 影像 + 城市、边界、晨昏线、时区
 import { equatorialToCartesian, subsolarPoint, terminator, wrapDegrees } from './astro.js';
 import { LabelLayer } from './labels.js';
-import { apparentSize, homeDistance } from './globe-handover.js';
+import { EARTH_HEIGHT, apparentSize, homeDistance } from './globe-handover.js';
 import { dayBefore, dayText, layerById, resolveDay, tileUrl } from './gibs.js';
 import { cityWeight } from './search.js';
 import { loadStars, starColour, starLook } from './stars.js';
@@ -9,9 +9,9 @@ import { SpanGesture } from './span-gesture.js';
 
 const { Cesium } = window;
 const HOME = { lat: 25, lon: 105 };
-const MIN_HEIGHT = 2e4;
-const MAX_HEIGHT = 6e7;
+const { min: MIN_HEIGHT, max: MAX_HEIGHT } = EARTH_HEIGHT;
 const EARTH_RADIUS = 6.371e6;
+const SILENT_MS = 15000; // 这么久一张卫星瓦片都没等到, 就当作连不上
 
 const colour = (css, alpha = 1) => Cesium.Color.fromCssColorString(css).withAlpha(alpha);
 
@@ -28,7 +28,7 @@ export const REGIONS = [
 const inRegion = (city, region) => region.id === 'all' || city.continent === region.name || (region.id === 'china' && city.country.startsWith('中国'));
 
 /**
- * on: { pick(city), hover(city|null, x, y), move({ lat, lon, height, fov }), layer(状态), exit(方向) }
+ * on: { pick(city), hover(city|null, x, y), move({ lat, lon, height, fov }), layer(状态), exit(方向), broken() }
  */
 export function createEarth(container, on) {
   const widget = new Cesium.CesiumWidget(container, {
@@ -74,19 +74,27 @@ export function createEarth(container, on) {
 
   const isLit = () => options.lighting && !layer.overlay && layer.id !== 'blackMarble';
 
-  function addTiles(def, day, look, onOutcome) {
+  /** onOutcome: 'ready' 画面出来了, 'missing' 服务器说没有这些瓦片, 'silent' 一直不回话 (以后要是来了, 还会再报 'ready') */
+  function addTiles(def, day, look, onOutcome = () => {}) {
     const provider = new Cesium.UrlTemplateImageryProvider({ url: tileUrl(def, day), maximumLevel: def.level });
-    let loaded = 0, failed = 0, settled = false;
+    let loaded = 0, failed = 0, outcome = null, waiting = 0;
+    const settle = (result) => { outcome = result; onOutcome(result); };
+    const wait = () => {
+      waiting = setTimeout(() => {
+        if (loaded || outcome) return;
+        if (document.hidden || !widget.useDefaultRenderLoop) wait(); // 画面停着的时候本来就不下载
+        else settle('silent');
+      }, SILENT_MS);
+    };
     const load = provider.requestImage.bind(provider);
     provider.requestImage = (...args) => {
       const promise = load(...args);
-      promise?.then(() => { if (++loaded === 6 && !settled) { settled = true; onOutcome?.(true); } }, () => {});
+      if (promise && !waiting) wait();
+      promise?.then(() => { if (++loaded === 6 && (!outcome || outcome === 'silent')) settle('ready'); }, () => {});
       return promise;
     };
     provider.errorEvent.addEventListener(() => {
-      if (++failed < 4 || failed < loaded / 4 || settled === 'failed') return;
-      settled = 'failed';
-      onOutcome?.(false);
+      if (++failed >= 4 && failed >= loaded / 4 && (!outcome || outcome === 'ready')) settle('missing');
     });
     const tiles = imageryLayers.addImageryProvider(provider);
     Object.assign(tiles, look);
@@ -104,10 +112,10 @@ export function createEarth(container, on) {
     base.brightness = def.overlay ? 0.42 : 1;
     base.saturation = def.overlay ? 0.25 : 1;
     if (def.layer) {
-      addTiles(def, day, {}, (ok) => {
+      addTiles(def, day, {}, (outcome) => {
         if (token !== request) return;
-        if (!ok && !def.day && retries) showLayer(def, dayBefore(day), token, retries - 1);
-        else on.layer({ def, lit: isLit(), state: ok ? 'ready' : 'failed', day: dayText(def, day) });
+        if (outcome === 'missing' && !def.day && retries) showLayer(def, dayBefore(day), token, retries - 1);
+        else on.layer({ def, lit: isLit(), state: outcome === 'ready' ? 'ready' : 'failed', day: dayText(def, day) });
       });
       // 夜晚那一半换成城市灯火
       if (isLit()) {
@@ -323,6 +331,7 @@ export function createEarth(container, on) {
 
   function flyTo({ lat, lon, height }, seconds = 1.8) {
     camera.cancelFlight();
+    toGo = 0;
     const destination = Cesium.Cartesian3.fromDegrees(lon, lat, height);
     if (seconds <= 0) camera.setView({ destination });
     else camera.flyTo({ destination, duration: seconds });
@@ -339,12 +348,46 @@ export function createEarth(container, on) {
     });
   }
 
-  /** factor > 1 拉远, < 1 拉近 */
-  function zoom(factor) {
-    const { latitude, longitude, height } = camera.positionCartographic;
-    const next = Math.max(MIN_HEIGHT, Math.min(MAX_HEIGHT, height * factor));
-    if (factor > 1 && height >= MAX_HEIGHT * 0.97) on.exit(1);
-    else flyTo({ lat: Cesium.Math.toDegrees(latitude), lon: Cesium.Math.toDegrees(longitude), height: next }, 0.35);
+  // 键盘缩放。连按几下、按住不放, 没走完的都累加起来, 每一帧走掉一部分
+  let toGo = 0; // 还差多少, 取对数
+  let glideFrame = 0;
+  let glidedAt = 0;
+
+  /** factor > 1 拉远, < 1 拉近。held: 按住不放时的连发, 到头就停; 重新按一下才去太阳系 */
+  function zoom(factor, held = false) {
+    if (factor > 1 && camera.positionCartographic.height >= MAX_HEIGHT * 0.97) { if (!held) on.exit(1); return; }
+    camera.cancelFlight();
+    const span = Math.log(factor);
+    toGo = Math.sign(toGo) === Math.sign(span) ? toGo + span : span; // 反着按就马上掉头
+    if (glideFrame) return;
+    glidedAt = performance.now();
+    glideFrame = requestAnimationFrame(glide);
+  }
+
+  function glide(time) {
+    const seconds = Math.min(0.1, Math.max(0, (time - glidedAt) / 1000));
+    glidedAt = time;
+    const step = Math.abs(toGo) < 0.003 ? toGo : toGo * (1 - Math.exp(-12 * seconds));
+    toGo -= step;
+    approach(Math.exp(step));
+    scene.requestRender();
+    glideFrame = toGo ? requestAnimationFrame(glide) : 0;
+  }
+
+  /** 离画面正中看着的地方是原来的 scale 倍远, 镜头朝向不变 */
+  function approach(scale) {
+    const centre = new Cesium.Cartesian2(container.clientWidth / 2, container.clientHeight / 2);
+    const aim = camera.pickEllipsoid(centre);
+    const from = camera.positionWC, { height } = camera.positionCartographic;
+    const { WGS84 } = Cesium.Ellipsoid, { Cartesian3 } = Cesium;
+    // 正中是天空时, 就地升降
+    const ahead = aim ? camera.directionWC : Cartesian3.negate(WGS84.geodeticSurfaceNormal(from), new Cartesian3());
+    let distance = (aim ? Cartesian3.distance(from, aim) : height) * (1 - scale);
+    const next = Cartesian3.add(from, Cartesian3.multiplyByScalar(ahead, distance, new Cartesian3()), new Cartesian3());
+    const arrived = WGS84.cartesianToCartographic(next).height;
+    const limit = scale < 1 ? MIN_HEIGHT : MAX_HEIGHT;
+    if (scale < 1 ? arrived < limit : arrived > limit) { distance *= Math.max(0, (height - limit) / (height - arrived)); toGo = 0; }
+    camera.move(ahead, distance);
   }
 
   // 已经退到最远还在往外滚 → 去太阳系
@@ -353,8 +396,10 @@ export function createEarth(container, on) {
   });
 
   scene.preRender.addEventListener(() => { fadeNight(); layoutLabels(); });
-  camera.percentageChanged = 0.001;
-  scene.postRender.addEventListener(report);
+  scene.postRender.addEventListener(() => {
+    report();
+    if (pointedFrom && !camera.positionWC.equalsEpsilon(pointedFrom, 0, 1)) unpoint();
+  });
   setInterval(followSun, 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) followSun(); });
 
@@ -372,17 +417,39 @@ export function createEarth(container, on) {
     if (city) on.pick(city);
   }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
   let hoverFrame = 0;
+  let pointedFrom = null; // 指着一座城市时, 镜头在哪。镜头一动, 鼠标底下就不是它了
+  function unpoint() {
+    cancelAnimationFrame(hoverFrame);
+    hoverFrame = 0;
+    pointedFrom = null;
+    scene.canvas.style.cursor = '';
+    labels.mark('hot', null);
+    on.hover(null);
+  }
+  scene.canvas.addEventListener('pointerleave', unpoint);
   handler.setInputAction(({ endPosition }) => {
     if (coarse || hoverFrame) return;
     const at = endPosition.clone();
     hoverFrame = requestAnimationFrame(() => {
       hoverFrame = 0;
       const city = cityAt(at, 9);
+      pointedFrom = city ? camera.positionWC.clone() : null;
       scene.canvas.style.cursor = city ? 'pointer' : '';
       labels.mark('hot', city?.id);
       on.hover(city, at.x, at.y);
     });
   }, Cesium.ScreenSpaceEventType.MOUSE_MOVE);
+
+  // 手机切到后台时系统常会收回显存; 渲染出错也一样: Cesium 自己恢复不了, 只能重新载入
+  let broken = false;
+  function breakDown(error) {
+    if (broken) return;
+    broken = true;
+    console.error(error);
+    on.broken();
+  }
+  scene.renderError.addEventListener((_scene, error) => breakDown(error));
+  scene.canvas.addEventListener('webglcontextlost', () => breakDown(new Error('WebGL context lost')));
 
   followSun();
   loadBorders().catch((error) => console.warn('边界加载失败', error));
@@ -393,6 +460,7 @@ export function createEarth(container, on) {
     options, labels,
     get layer() { return layer; },
     get cities() { return cities; },
+    get broken() { return broken; },
     set insets(fn) { insets = fn; },
     /** shift: 让城市落在画面中心往上多少 (占半个画面高), 给手机上的资料卡让位 */
     flyToCity(city, shift = 0) {
@@ -409,7 +477,7 @@ export function createEarth(container, on) {
       };
     },
     redraw() { scene.requestRender(); },
-    pause() { widget.useDefaultRenderLoop = false; },
+    pause() { widget.useDefaultRenderLoop = false; toGo = 0; },
     resume() { widget.useDefaultRenderLoop = true; widget.resize(); followSun(); },
   };
 }

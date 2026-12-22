@@ -83,11 +83,11 @@ export function imageDay(latest, now = new Date()) {
 /** 新一天刚发布时, NASA 的几台服务器会有先后: 清单上有了, 瓦片却还是 404。这时退回前一天 */
 export const dayBefore = (day) => new Date(Date.parse(day) - 24 * HOUR_MS).toISOString().slice(0, 10);
 
-/** 问清楚日期再返回; 查询失败时按“刚结束的那天”猜 */
-export async function resolveDay(def, { fetchImpl = fetch, now = new Date() } = {}) {
+/** 问清楚日期再返回; 查询失败, 或者等了 patience 毫秒还没回话, 就按“刚结束的那天”猜 */
+export async function resolveDay(def, { fetchImpl = fetch, now = new Date(), patience = 8000 } = {}) {
   if (def.day) return def.day;
   try {
-    const response = await fetchImpl(domainsUrl(def));
+    const response = await fetchImpl(domainsUrl(def), { signal: AbortSignal.timeout?.(patience) });
     return imageDay(response.ok ? latestDay(await response.text()) : null, now);
   } catch {
     return imageDay(null, now);

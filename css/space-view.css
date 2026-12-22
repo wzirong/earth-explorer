@@ -14,6 +14,7 @@
 #hud button:hover { border-color: var(--accent); color: #fff; }
 #hud button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: rgba(20, 52, 68, 0.88); }
 #hud input[type="date"] { width: 132px; color-scheme: dark; }
+@media (pointer: coarse) { #hud input[type="date"] { width: 158px; } } /* 触屏上字大一号, 见 base.css */
 .segmented { display: flex; align-items: center; border-radius: 15px; background: var(--panel); border: 1px solid var(--line); }
 .segmented > span { padding: 0 2px 0 12px; font-size: 12px; color: var(--muted); }
 #hud .segmented button { height: 28px; background: none; border-color: transparent; }

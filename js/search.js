@@ -8,14 +8,15 @@ export const normalize = (text) => String(text || '')
 const isHan = (text) => /[\u4e00-\u9fff]/.test(text);
 
 /**
- * entries: [{ label, hint, kind, keys: [可被搜到的写法], weight: 0–1, … }]
+ * entries: [{ label, hint, kind, keys: [可被搜到的写法], also: [沾边的词, 例如所在的国家], weight: 0–1, … }]
  * weight 是知名度, 例如按人口: 输入 “bei” 时北京要排在贝拉前面
  */
 export function buildIndex(entries) {
-  return entries.map((entry) => ({ entry, keys: [...new Set(entry.keys.map(normalize).filter(Boolean))] }));
+  const tidy = (words = []) => [...new Set(words.map(normalize).filter(Boolean))];
+  return entries.map((entry) => ({ entry, keys: tidy(entry.keys), also: tidy(entry.also) }));
 }
 
-function score(keys, query, weight) {
+function score({ keys, also }, query, weight) {
   let best = 0;
   for (const key of keys) {
     if (key === query) return 200 + weight;
@@ -23,6 +24,8 @@ function score(keys, query, weight) {
     // 拉丁字母只输入一两个时, 包含匹配噪音太大
     else if ((isHan(query) || query.length >= 3) && key.includes(query)) best = Math.max(best, 40 * weight + 1);
   }
+  // 名字对不上、国家对得上的, 排在所有名字对得上的后面
+  if (!best && also.some((word) => word === query || (query.length > 1 && word.startsWith(query)))) best = 0.01 + 0.9 * weight;
   return best;
 }
 
@@ -30,7 +33,7 @@ export function search(index, text, limit = 8) {
   const query = normalize(text);
   if (!query) return [];
   return index
-    .map(({ entry, keys }) => ({ entry, score: score(keys, query, entry.weight || 0) }))
+    .map((item) => ({ entry: item.entry, score: score(item, query, item.entry.weight || 0) }))
     .filter((hit) => hit.score > 0)
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)

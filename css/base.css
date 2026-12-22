@@ -17,6 +17,8 @@
 * { margin: 0; padding: 0; box-sizing: border-box; }
 html, body { width: 100%; height: 100%; overflow: hidden; background: var(--space); color: var(--text); }
 button, input { font: inherit; color: inherit; }
+/* iPhone 上, 输入框的字小于 16px, 一点它整个页面就会放大, 而且不会自己缩回去 */
+@media (pointer: coarse) { #search-input, #hud input[type="date"] { font-size: 16px; } }
 button { background: none; border: 0; cursor: pointer; }
 a { color: var(--accent); }
 [hidden] { display: none !important; }
