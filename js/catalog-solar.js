@@ -234,7 +234,7 @@ export const MINOR = [
     text: '2023 年 12 月，它走到了离太阳最远的地方，现在正往回赶。中国从公元前 240 年起，几乎每一次回归都有记录。',
   },
   {
-    id: 'atlas3i', name: '3I/ATLAS', en: '3I/ATLAS', kind: '星际来客 · 彗星', radius: 1.3, color: '#8fe0d0', wiki: '3I/ATLAS', aliases: ['C/2025 N1', '阿特拉斯'],
+    id: 'atlas3i', name: '3I/ATLAS', en: '3I/ATLAS', kind: '星际来客 · 彗星', radius: 1.3, color: '#8fe0d0', wiki: '3I/亞特拉斯彗星', aliases: ['C/2025 N1', '阿特拉斯'],
     facts: [['发现', '2025 年 7 月 1 日'], ['离太阳最近', '2025 年 10 月 29 日'], ['速度', '每秒 58 公里（在星际空间里）']],
     text: '人类发现的第三个从别的恒星系飞来的天体，可能比太阳系还老。它只路过一次，正在离开，再也不会回来。',
   },

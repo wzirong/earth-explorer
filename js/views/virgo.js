@@ -30,7 +30,7 @@ run(async () => {
   const view = createSpaceView({
     scale: 'virgo-supercluster', metres: MPC, limits: [1.5, REACH.virgo], reach: 45, gateway: 'localgroup',
     home: { target: [-2.5, -0.5, -8.5], distance: 37, yaw: 1.05, pitch: 0.36 },
-    source: '2MASS 红移巡天（Huchra 等 2012），3,600 万光年以内用实测距离（Karachentsev 等 2013），更远的按退行速度估算',
+    source: '2MASS 红移巡天（Huchra 等 2012），近处用实测距离，更远的按退行速度估算。背景里的小照片：DESI 遗珍巡天、斯隆数字巡天',
     frame: { toView: fromSky, toSky }, onFocus: (item) => light?.focus(item), up: (pose) => portraits?.up(pose),
   });
   const { scene } = view;
@@ -66,7 +66,7 @@ run(async () => {
   marks.renderOrder = 1;
   scene.add(marks);
   gallery.forEach((galaxy, i) => {
-    const { id, name, short, en, kind, d, d25, look, at, text, facts, wiki } = galaxy;
+    const { id, name, short, en, kind, d, d25, look, at, text, facts, wiki, wikiLanguage } = galaxy;
     const { radius, see, angle } = portraits.add(galaxy, at);
     marks.set(i, at, look === 'ball' ? '#ffd9a0' : '#d4e2ff', 3.4, 1);
     const next = gallery[(i + 1) % gallery.length], group = groupOf(id), { note, source } = photoNote(galaxy);
@@ -74,7 +74,7 @@ run(async () => {
       id, text: short, priority: FAMOUS.includes(id) ? 7 : 4, position: at, dot: 3.4, radius: radius * 0.8, nearest: see * 0.33, view: see,
       visible: () => view.camera.position.distanceTo(at) < 7, angle: angle && (() => view.anglesOf(angle)),
       card: () => ({
-        title: name, subtitle: `${kind} · ${en}`, text, note, wiki, links: [source],
+        title: name, subtitle: `${kind} · ${en}`, text, note, wiki, wikiLanguage, links: [source],
         facts: [['离我们', about(d * 3.26156e6)], ['直径', about(d25 / 3437.747 * d * 3.26156e6)], ...facts],
         related: group && [group, ...MEMBERS[group].filter((other) => other !== id && named.has(other)).slice(0, 3)].map((other) => ({ label: named.get(other), focus: other })),
         actions: [{ label: '下一个星系', focus: next.id }],

@@ -5,10 +5,13 @@ const STOPS = [
   { scale: 'solar', text: '每颗行星都在它此刻真实的位置上。地球是从里往外数第三个点。' },
   { scale: 'solar', focus: 'saturn' },
   { scale: 'galaxy', focus: 'sun' },
+  { scale: 'galaxy', focus: 'orion', text: '恒星就是在这样的云里出生的。大小和位置都是真的，照片来自哈勃。' },
   { scale: 'galaxy', text: '太阳系缩成了一个看不见的点。这里有上千亿颗恒星。' },
   { scale: 'localgroup', focus: 'm31' },
   { scale: 'virgo-supercluster', text: '每个点都是一个真实的星系，来自红外巡天。' },
-  { scale: 'laniakea', focus: 'attractor' },
+  { scale: 'virgo-supercluster', focus: 'm51', text: '走近其中一个：漩涡星系 M51，按真实的大小和倾角摆着。' },
+  { scale: 'laniakea', focus: 'attractor', text: '线是星系在引力下流动的方向。我们也在其中，正漂向亮处。' },
+  { scale: 'observable', focus: 'desi', text: '更远处，星系排成一张网。这是 DESI 巡天切出来的一片。' },
   { scale: 'observable', text: '终点：可观测宇宙。光走了 138 亿年，才让我们看到它的边缘。' },
 ];
 const SECONDS = 9;

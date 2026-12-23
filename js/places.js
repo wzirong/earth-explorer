@@ -69,7 +69,7 @@ export const PLACES = [
     facts: [['直径', '原来约 100 公里'], ['年龄', '2.14 亿年']], text: '恐龙时代早期的一次撞击。坑早就磨平了，水库蓄水以后，才显出这个直径 70 公里的圆环。',
   },
   {
-    id: 'amazon', name: '亚马孙两河交汇', en: 'Meeting of Waters', kind: '河流 · 巴西', at: [-3.13, -59.95, 30], heading: 300, pitch: 45, range: 48, wiki: '兩河交匯', aliases: ['亚马孙河', '亚马逊河', 'Amazon', '玛瑙斯'],
+    id: 'amazon', name: '亚马孙两河交汇', en: 'Meeting of Waters', kind: '河流 · 巴西', at: [-3.13, -59.95, 30], heading: 300, pitch: 45, range: 48, wiki: 'Meeting of Waters', wikiLanguage: 'en', aliases: ['亚马孙河', '亚马逊河', 'Amazon', '玛瑙斯'],
     facts: [['并排流', '约 6 公里才混在一起'], ['亚马孙河水量', '占全世界河流的五分之一']], text: '黑色的内格罗河和黄色的索利蒙伊斯河在这里汇合，温度、流速都不一样，肩并肩流很远才混成一条。',
   },
   {
@@ -81,7 +81,7 @@ export const PLACES = [
     facts: [['最高峰', '2,884 米'], ['冰原', '南极和格陵兰以外最大的一片']], text: '南美洲的尽头。背后那片白色是南巴塔哥尼亚冰原，冰川从那里流下来，把湖水染成乳蓝色。',
   },
   {
-    id: 'richat', name: '撒哈拉之眼', en: 'Richat Structure', kind: '地质构造 · 毛里塔尼亚', at: [21.12, -11.4, 400], heading: 330, pitch: 48, range: 66, wiki: '理察特結構', aliases: ['理查特结构', '撒哈拉沙漠'],
+    id: 'richat', name: '撒哈拉之眼', en: 'Richat Structure', kind: '地质构造 · 毛里塔尼亚', at: [21.12, -11.4, 400], heading: 330, pitch: 48, range: 66, wiki: '理查特結構', aliases: ['理查特结构', '撒哈拉沙漠'],
     facts: [['直径', '约 40 公里']], text: '看着像陨石坑，其实是一块拱起来的地层被风雨磨平，露出了一圈圈的横截面。航天员拿它当路标。',
   },
   {

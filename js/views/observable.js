@@ -140,7 +140,7 @@ run(async () => {
       priority: PRIORITY[id] || 5, position: direction ? place(ra, dec, 1500) : mine || id === 'desi' ? new THREE.Vector3() : place(ra, dec, d * PER_GLY), dot: mine ? 8 : 5, radius: seen,
       nearest: mine ? REACH.laniakea : 120, view: LOOK[id] || 5200,
       anchor: id === 'desi' ? () => sliceName : undefined,
-      angle: id === 'desi' ? () => view.anglesOf(slicePole) : direction ? () => ({ yaw: view.anglesOf(motion).yaw + Math.PI / 2, pitch: 0.12 }) : null, // 从侧面看箭头
+      angle: id === 'desi' || id === 'sloan' ? () => view.anglesOf(slicePole) : direction ? () => ({ yaw: view.anglesOf(motion).yaw + Math.PI / 2, pitch: 0.12 }) : null, // 从侧面看箭头
       visible: mine ? null : direction ? () => view.focused?.id === id : ({ distance }) => (far ? distance > 1800 : distance < 9000 && distance > (id === 'laniakea' ? 1400 : 0)),
       card: () => ({
         title: name, subtitle: `${kind} · ${en}`, text, note: NOTES[id] || note, wiki, wikiLanguage,
