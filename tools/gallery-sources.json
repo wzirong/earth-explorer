@@ -97,5 +97,13 @@
   "tuc47": {"url": "https://cdn.eso.org/images/publicationjpg/eso1302a.jpg", "size": [4000, 4000], "A": [[-84.790636, 9.314294], [-9.314294, -84.790636]], "b": [2001.854, 2004.445], "ra": 6.024, "dec": -72.081},
   "westerlund2": {"url": "https://cdn.esahubble.org/archives/images/publicationjpg/heic1509a.jpg", "size": [4000, 2997], "A": [[-533.274291, -82.364623], [82.35921, -533.239241]], "b": [2614.055, 1277.564], "ra": 155.99, "dec": -57.76},
   "ngc3603": {"url": "https://cdn.eso.org/images/large/eso1005a.jpg", "size": [2129, 2148], "A": [[-239.611638, 0.07465], [-0.07465, -239.611638]], "b": [1095.579, 1368.385], "ra": 168.78, "dec": -61.26},
-  "m3": {"url": "https://noirlab.edu/public/media/archives/images/publicationjpg/noao-m3-kpno-mayall-4-m.jpg", "size": [4000, 3999], "A": [[-0.065547, -186.091788], [186.083018, -0.065544]], "b": [1983.409, 1904.574], "ra": 205.548, "dec": 28.377}
+  "m3": {"url": "https://noirlab.edu/public/media/archives/images/publicationjpg/noao-m3-kpno-mayall-4-m.jpg", "size": [4000, 3999], "A": [[-0.065547, -186.091788], [186.083018, -0.065544]], "b": [1983.409, 1904.574], "ra": 205.548, "dec": 28.377},
+  "ngc3109": {"url": "https://noirlab.edu/public/media/archives/images/publicationjpg/iotw2508a.jpg", "size": [4000, 2222], "A": [[-127.063639, -1.746426], [1.746251, -127.050932]], "b": [2045.695, 1080.468], "ra": 150.77792, "dec": -26.15889},
+  "sextansa": {"url": "https://noirlab.edu/public/media/archives/images/large/iotw2126a.jpg", "size": [3425, 1964], "A": [[-222.176272, 0.0], [0.0, -222.176272]], "b": [1670.913, 886.987], "ra": 152.753, "dec": -4.693},
+  "sextansb": {"url": "https://noirlab.edu/public/media/archives/images/large/noirlab2115a.jpg", "size": [3482, 2183], "A": [[-222.41786, 0.077638], [-0.077638, -222.41786]], "b": [1712.802, 1046.436], "ra": 150.0, "dec": 5.332},
+  "pegasusdirr": {"url": "https://noirlab.edu/public/media/archives/images/publicationjpg/noao-peg.jpg", "size": [4000, 2232], "A": [[-111.613345, -0.077014], [0.077013, -111.611135]], "b": [1998.075, 1094.931], "ra": 352.151, "dec": 14.743},
+  "phoenix": {"url": "https://cdn.eso.org/images/publicationjpg/potw1838a.jpg", "size": [4000, 2768], "A": [[0.346117, 330.517742], [-330.510792, 0.34611]], "b": [1947.174, 1389.635], "ra": 27.776, "dec": -44.445},
+  "leoi": {"ra": 152.11708, "dec": 12.30639},
+  "leoa": {"ra": 149.86042, "dec": 30.74639},
+  "ugc4879": {"ra": 139.00917, "dec": 52.84}
 }

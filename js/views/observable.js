@@ -2,7 +2,7 @@
 import { cosmicAge, comovingDistance, equatorialToCartesian, redshiftAt } from '../astro.js';
 import { GRB_RING, OBSERVABLE, distanceText } from '../catalog.js';
 import { h } from '../dom.js';
-import { MPC, PER_GLY, REACH, galaxyDots, inLaniakea, loadDeepSky, loadGalaxies, membership, spotlight } from '../galaxy-field.js';
+import { MPC, PER_GLY, REACH, galaxyDots, loadDeepSky, loadDesi, loadGalaxies, membership, spotlight } from '../galaxy-field.js';
 import { createSpaceView, loadJson, run } from '../space-view.js';
 import { dots, fromSky, ribbon, toSky } from '../view-kit.js';
 
@@ -19,8 +19,8 @@ function colourAt(gly) {
   return a.map((channel, k) => channel + (b[k] - channel) * t);
 }
 
-const PRIORITY = { milkyway: 20, momz14: 13, hercules: 12, hugelqg: 11, grbring: 11, giantarc: 10, sloan: 9, shapley: 8, laniakea: 14, jades: 7 };
-const LOOK = { milkyway: 2600, laniakea: 420, shapley: 420, piscescetus: 800, sloan: 1150, ic1101: 900, giantarc: 3200, grbring: 4300, hugelqg: 3600, hercules: 9500, cmbdipole: 7000 }; // 看它时退多远
+const PRIORITY = { milkyway: 20, desi: 13, momz14: 13, hercules: 12, hugelqg: 11, grbring: 11, giantarc: 10, sloan: 9, shapley: 8, laniakea: 14, jades: 7 };
+const LOOK = { milkyway: 2600, laniakea: 420, shapley: 420, piscescetus: 800, sloan: 1150, ic1101: 900, giantarc: 3200, grbring: 4300, hugelqg: 3600, hercules: 9500, cmbdipole: 7000, desi: 6400 }; // 看它时退多远
 
 run(async () => {
   let light = null;
@@ -29,14 +29,14 @@ run(async () => {
   const view = createSpaceView({
     scale: 'observable', metres: MPC, limits: [120, REACH.observable], reach: EDGE, gateway: 'milkyway',
     home: { sphere: EDGE, yaw: 0.5, pitch: 0.42 },
-    source: '星系 2MASS、史隆、6dF 巡天，星系团 Wen 等 2012，类星体 Milliquas v8。距离没有压缩；大片空白是还没有巡天覆盖到',
+    source: '星系 2MASS、史隆、6dF、DESI 巡天，星系团 Wen 等 2012，类星体 Milliquas v8。距离没有压缩；大片空白是还没有巡天覆盖到',
     frame: { toView: fromSky, toSky }, onFocus: (item) => light?.focus(item),
   });
   const { scene } = view;
   const place = (ra, dec, d) => fromSky(equatorialToCartesian(ra, dec, d));
 
   // ── 从近到远的三层 ──────────────────────────────────────
-  const nearby = galaxyDots(galaxies, { from: 0, paint: membership(inLaniakea) });
+  const nearby = galaxyDots(galaxies, { from: 0, paint: membership((_at, i) => galaxies.ours(i)) });
   const layer = (list, options, look) => {
     const field = dots(list.length, { world: true, depth: false, ...options });
     list.forEach((entry, i) => field.set(i, entry.at, colourAt(entry.d / PER_GLY), ...look(entry, i / list.length)));
@@ -48,6 +48,20 @@ run(async () => {
   const clusters = layer(deep.clusters, { min: 1.2, max: 3 }, () => [6, 0.7]);
   const survey = layer(deep.galaxies, { min: 1.1, max: 3.4 }, ({ crowd }) => [1.5, 0.28 + 0.72 * crowd ** 1.3]);
   scene.add(nearby);
+
+  // DESI 的切片有十几万个点, 别的都画好了再下载
+  let slice = null;
+  const loadSlice = () => loadDesi().then((desi) => {
+    const field = dots(desi.count, { world: true, depth: false, min: 1, max: 2.6 });
+    for (let i = 0; i < desi.count; i++) {
+      const { ra, dec, d, kind, crowd } = desi.at(i);
+      field.set(i, place(ra, dec, d), colourAt(d / PER_GLY), [3, 8, 9, 16][kind], [0.12 + 0.75 * crowd ** 1.6, 0.16 + 0.7 * crowd ** 1.5, 0.2 + 0.4 * crowd, 0.55][kind]);
+    }
+    field.changed();
+    scene.add(field);
+    slice = field;
+    view.invalidate();
+  }).catch(console.warn);
 
   const here = dots(1, { depth: false });
   here.set(0, new THREE.Vector3(), '#ffd98a', 8);
@@ -115,16 +129,18 @@ run(async () => {
     return part;
   });
 
+  const sliceName = place(175, 0.5, 4400), slicePole = place(190, 72, 1); // 名字写在扇形上; 从天赤道正上方稍偏一点往下看
   for (const entry of OBSERVABLE) {
     const { id, name, short, en, kind, text, note, facts = [], wiki, wikiLanguage, ra, dec, z, d } = entry;
     const mine = id === 'milkyway', direction = d === null;
     const far = d > 3;
-    const seen = { sloan: 120, piscescetus: 120, hugelqg: 420, grbring: 760, hercules: 1500, giantarc: 260 }[id] || 0; // 点中它的范围
+    const seen = { desi: 0, sloan: 120, piscescetus: 120, hugelqg: 420, grbring: 760, hercules: 1500, giantarc: 260 }[id] || 0; // 点中它的范围
     view.add({
       id, text: mine ? '银河系 · 我们在这里' : direction ? '我们正朝这边运动' : short || name, kind: mine ? 'here' : ['sloan', 'hercules', 'hugelqg', 'grbring', 'laniakea'].includes(id) ? '' : 'minor',
-      priority: PRIORITY[id] || 5, position: direction ? place(ra, dec, 1500) : mine ? new THREE.Vector3() : place(ra, dec, d * PER_GLY), dot: mine ? 8 : 5, radius: seen,
+      priority: PRIORITY[id] || 5, position: direction ? place(ra, dec, 1500) : mine || id === 'desi' ? new THREE.Vector3() : place(ra, dec, d * PER_GLY), dot: mine ? 8 : 5, radius: seen,
       nearest: mine ? REACH.laniakea : 120, view: LOOK[id] || 5200,
-      angle: direction ? () => ({ yaw: view.anglesOf(motion).yaw + Math.PI / 2, pitch: 0.12 }) : null, // 从侧面看箭头
+      anchor: id === 'desi' ? () => sliceName : undefined,
+      angle: id === 'desi' ? () => view.anglesOf(slicePole) : direction ? () => ({ yaw: view.anglesOf(motion).yaw + Math.PI / 2, pitch: 0.12 }) : null, // 从侧面看箭头
       visible: mine ? null : direction ? () => view.focused?.id === id : ({ distance }) => (far ? distance > 1800 : distance < 9000 && distance > (id === 'laniakea' ? 1400 : 0)),
       card: () => ({
         title: name, subtitle: `${kind} · ${en}`, text, note: NOTES[id] || note, wiki, wikiLanguage,
@@ -145,7 +161,7 @@ run(async () => {
   const cluster = (id, size) => () => { const { ra, dec, d } = OBSERVABLE.find((entry) => entry.id === id), centre = place(ra, dec, d * PER_GLY); return deep.galaxies.filter(({ at }) => at.distanceTo(centre) < size).map(({ at }) => at); };
   light = spotlight(scene, {
     sloan: () => deep.galaxies.filter(inWall).map(({ at }) => at), shapley: cluster('shapley', 36), piscescetus: cluster('piscescetus', 60), ic1101: cluster('ic1101', 12),
-    hugelqg: () => lqgAt, grbring: () => ringAt, hercules: () => wallAt, giantarc: () => [], cmbdipole: () => [], // 后两个没有成员, 只把别的压暗
+    hugelqg: () => lqgAt, grbring: () => ringAt, hercules: () => wallAt, giantarc: () => [], cmbdipole: () => [], desi: () => [], // 后两个没有成员, 只把别的压暗
   }, { size: 5 });
   view.onFrame((dt) => light.step(dt));
 
@@ -159,6 +175,7 @@ run(async () => {
     quasars.fade(dim * smoothstep(distance, 1500, 3500));
     const claimed = smoothstep(distance, 1800, 3600);
     const looking = view.focused?.id;
+    slice?.fade(looking === 'desi' ? 1 : dim * 0.75 * smoothstep(distance, 500, 1500) * (1 - 0.68 * smoothstep(distance, 9000, 36000)));
     for (const [id, drawn] of claims) drawn.fade(claimed * (!looking || looking === id ? 1 : 0.3));
     earliest.fade(claimed);
     elsewhere.fade(looking === 'hercules' ? 0.8 : 0);
@@ -188,4 +205,5 @@ run(async () => {
   const ticks = [0, 13, 23, most].map((gly) => h('span', { style: { left: `${gly / most * 100}%` } }, gly ? `${Number((cosmicAge(redshiftAt(gly)) * 10).toPrecision(2))} 亿岁` : `${Math.round(AGE * 10)} 亿岁`));
   view.hud.append(h('div', { id: 'ages' }, h('span', {}, '光出发时，宇宙'), h('div', {}, h('i', { style: { background: `linear-gradient(90deg, ${stops})` } }), h('p', {}, ticks))));
   view.ready(OBSERVABLE.filter(({ id }) => !['laniakea', 'ic1101', 'egs', 'macs', 'gnz11'].includes(id)).map(({ id, short, name }) => ({ id, label: short || name })));
+  loadSlice();
 });

@@ -1,6 +1,5 @@
 // 真实的星系分布。银河系视图拿它当背景, 更大的几个尺度直接飞到它们中间去
 import { equatorialToCartesian } from './astro.js';
-import { LANIAKEA_ATTRACTOR, LANIAKEA_RADIUS } from './catalog.js';
 import { LIGHT_YEAR } from './scales.js';
 import { loadJson } from './space-view.js';
 import { dots, fromSky } from './view-kit.js';
@@ -11,13 +10,14 @@ export const PER_GLY = 306.601; // 10 亿光年 = 306.6 百万秒差距
 /** 本星系群往外的四个视图都以 1 百万秒差距为单位、用同一套方向。每个最远退到这里, 下一个就从这里接手 */
 export const REACH = { localgroup: 12, virgo: 110, laniakea: 900, observable: 90000 };
 
-/** 约两万个星系 (2MASS 红移巡天, 近处补上矮星系, 见 tools/build-galaxies.mjs), 由近到远排列。at(i): 赤道直角坐标, 百万秒差距; crowding(i): 周围有多挤, 0 (空旷) – 1 (最挤) */
+/** 约两万个星系 (2MASS 红移巡天, 近处补上矮星系, 见 tools/build-galaxies.mjs), 由近到远排列。at(i): 赤道直角坐标, 百万秒差距; crowding(i): 周围有多挤, 0 (空旷) – 1 (最挤); ours(i): 引力是不是把它带向巨引源, 即属于拉尼亚凯亚 (tools/build-flows.py) */
 export async function loadGalaxies() {
-  const { count, xyz, crowding } = await loadJson('data/galaxies.json');
+  const { count, xyz, crowding, laniakea } = await loadJson('data/galaxies.json');
   return {
     count,
     at: (i) => ({ x: xyz[i * 3] / 100, y: xyz[i * 3 + 1] / 100, z: xyz[i * 3 + 2] / 100 }),
     crowding: (i) => Number(crowding[i]) / 9,
+    ours: (i) => laniakea[i] === '1',
   };
 }
 
@@ -37,11 +37,11 @@ export function galaxyDots(galaxies, { from = 3.2, to = Infinity, paint = null }
   const chosen = [];
   for (let i = 0; i < galaxies.count; i++) {
     const at = galaxies.at(i), away = Math.hypot(at.x, at.y, at.z);
-    if (away >= from && away < to) chosen.push([at, galaxies.crowding(i)]);
+    if (away >= from && away < to) chosen.push([at, galaxies.crowding(i), i]);
   }
   const field = dots(chosen.length, { world: true, min: 1.1, max: 3.6, depth: false });
-  chosen.forEach(([at, crowd], i) => {
-    const [colour, alpha] = paint ? paint(at, crowd) : [crowdColour(crowd), crowdAlpha(crowd)];
+  chosen.forEach(([at, crowd, index], i) => {
+    const [colour, alpha] = paint ? paint(at, crowd, index) : [crowdColour(crowd), crowdAlpha(crowd)];
     field.set(i, fromSky(at), colour, 0.11 + 0.05 * crowd, alpha);
   });
   field.changed();
@@ -87,11 +87,26 @@ export function spotlight(scene, members, { colour = '#fff3d6', size = 4.6 } = {
   };
 }
 
-const attractor = equatorialToCartesian(LANIAKEA_ATTRACTOR.ra, LANIAKEA_ATTRACTOR.dec, LANIAKEA_ATTRACTOR.d);
-export const inLaniakea = ({ x, y, z }) => Math.hypot(x - attractor.x, y - attractor.y, z - attractor.z) < LANIAKEA_RADIUS;
 /** “我们”所在的那一团是金色, 外面的邻居是暗蓝灰色 */
 export const OURS = '#ffd58a', OTHERS = '#7090cc';
-export const membership = (inside) => (at, crowd) => (inside(at) ? [[1, 0.76 + 0.14 * crowd, 0.42 + 0.3 * crowd], 0.4 + 0.6 * crowd] : [[0.44, 0.56, 0.8], 0.24 + 0.4 * crowd]);
+export const membership = (inside) => (at, crowd, i) => (inside(at, i) ? [[1, 0.76 + 0.14 * crowd, 0.42 + 0.3 * crowd], 0.4 + 0.6 * crowd] : [[0.44, 0.56, 0.8], 0.24 + 0.4 * crowd]);
+
+/**
+ * DESI 巡天的一片切片 (tools/build-desi.py), 由近到远排好。有一兆多, 晚一点来不要紧
+ * → { count, at(i): { ra, dec, d (百万秒差距), kind: 0 亮星系 1 发红的大星系 2 正在造星的 3 类星体, crowd: 0–1 } }
+ */
+export async function loadDesi() {
+  const response = await fetch('data/desi.bin');
+  if (!response.ok) throw new Error(`desi.bin ${response.status}`);
+  const bytes = new DataView(await response.arrayBuffer());
+  return {
+    count: bytes.byteLength / 7,
+    at(i) {
+      const tag = bytes.getUint8(i * 7 + 6);
+      return { ra: bytes.getUint16(i * 7, true) / 65536 * 360, dec: bytes.getUint16(i * 7 + 2, true) / 65535 * 20 - 10, d: bytes.getUint16(i * 7 + 4, true) / 5, kind: tag >> 4, crowd: (tag & 15) / 9 };
+    },
+  };
+}
 
 /** 更远的: 史隆巡天的星系、星系团, 再远是类星体 */
 export async function loadDeepSky() {

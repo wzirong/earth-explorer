@@ -185,6 +185,14 @@ export const NEIGHBOURS = {
   ic1613: { photo: 'eso/eso1603a', look: 'ball', pa: 50, r: 8.5, see: 0.0095 },
   ic10: { photo: 'noirlab/noirlab2013a', look: 'ball', pa: 130, r: 5, see: 0.006 },
   wlm: { photo: 'eso/eso1610a', look: 'ball', pa: 4, r: 7.5, see: 0.011 },
+  ngc3109: { photo: 'noirlab/iotw2508a', look: 'edge', pa: 93, r: 11.5, see: 0.016 },
+  sextansa: { photo: 'noirlab/iotw2126a', look: 'ball', pa: 0, r: 4, see: 0.0085 },
+  sextansb: { photo: 'noirlab/noirlab2115a', look: 'ball', pa: 110, r: 4, see: 0.0085 },
+  pegasusdirr: { photo: 'noirlab/noao-peg', look: 'ball', pa: 122, r: 3.6, see: 0.005 },
+  phoenix: { photo: 'eso/potw1838a', look: 'ball', pa: 0, r: 3.8, see: 0.0024 },
+  leoi: { photo: 'sdss/', look: 'ball', pa: 79, r: 5.6, see: 0.0027 },
+  leoa: { photo: 'sdss/', look: 'ball', pa: 114, r: 3.2, see: 0.0038 },
+  ugc4879: { photo: 'sdss/', look: 'ball', pa: 84, r: 2, see: 0.004 },
 };
 
 /** 卡片上关于照片的那句话, 和通往原图的链接 */

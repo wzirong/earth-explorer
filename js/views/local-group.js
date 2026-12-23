@@ -140,7 +140,7 @@ run(async () => {
       const across = 2 * half * view.pixelsPerUnit(camera.position.distanceTo(entry.at));
       const shown = smoothstep(across, entry.dot * 0.7, entry.dot * 2.4);
       if (shown && !each.cloud) scene.add(each.cloud = starCloud(entry.galaxy, half, entry.at));
-      each.cloud?.fade(shown);
+      each.cloud?.show(shown, across);
       marks.set(entry.index, entry.at, null, null, 1 - shown);
     }
     marks.changed();

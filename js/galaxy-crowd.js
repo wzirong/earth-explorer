@@ -32,7 +32,7 @@ export function galaxyCrowd(galaxies, shapes, { from = 3.2, to = Infinity, paint
   const look = new Float32Array(chosen.length * 4), tint = new Float32Array(chosen.length * 4);
   chosen.forEach(([i, at], k) => {
     const crowd = galaxies.crowding(i), { radius, ball, tile, u, v } = shapeOf(shapes, i, at);
-    const [colour, alpha] = paint ? paint(at, crowd) : [crowdColour(crowd), crowdAlpha(crowd)];
+    const [colour, alpha] = paint ? paint(at, crowd, i) : [crowdColour(crowd), crowdAlpha(crowd)];
     place.set(fromSky(at).toArray(), k * 3);
     along.set(fromSky(u).toArray(), k * 3);
     across.set(fromSky(v).toArray(), k * 3);
