@@ -1,0 +1,58 @@
+/* 六个宇宙视图 */
+#view { position: absolute; inset: 0; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+#view.dragging { cursor: grabbing !important; }
+#view canvas { display: block; }
+#hud {
+  position: absolute; left: var(--inset-left); right: var(--inset-right); bottom: var(--inset-bottom); z-index: 5; pointer-events: none;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+}
+#hud > * { pointer-events: auto; }
+#hud button, #hud input {
+  height: 30px; padding: 0 11px; border-radius: 15px; font-size: 13px; white-space: nowrap; color: #cfd8e1;
+  background: var(--panel); border: 1px solid var(--line);
+}
+#hud button:hover { border-color: var(--accent); color: #fff; }
+#hud button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: rgba(20, 52, 68, 0.88); }
+#hud input[type="date"] { width: 132px; color-scheme: dark; }
+@media (pointer: coarse) { #hud input[type="date"] { width: 158px; } } /* 触屏上字大一号, 见 base.css */
+.segmented { display: flex; align-items: center; border-radius: 15px; background: var(--panel); border: 1px solid var(--line); }
+.segmented > span { padding: 0 2px 0 12px; font-size: 12px; color: var(--muted); }
+#hud .segmented button { height: 28px; background: none; border-color: transparent; }
+#hud .segmented button[aria-pressed="true"] { background: rgba(20, 52, 68, 0.88); border-color: var(--accent); }
+#time { display: flex; align-items: center; justify-content: center; gap: 8px; }
+#clock { min-width: 3em; font-size: 13px; color: #cfd8e1; text-shadow: 0 0 4px #000; }
+#clock:empty { display: none; }
+#readout { font-size: 13px; color: #dbe4ec; text-shadow: 0 0 4px #000, 0 1px 2px #000; pointer-events: none; }
+#readout:empty { display: none; }
+#ages { display: flex; gap: 12px; font-size: 12px; line-height: 16px; color: #c9d3dd; text-shadow: 0 0 4px #000, 0 1px 2px #000; pointer-events: none; }
+#ages div { width: 250px; }
+#ages i { display: block; height: 5px; margin: 5.5px 0 3px; border-radius: 3px; }
+#ages p { position: relative; height: 16px; }
+#ages p span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+#ages p span:first-child { transform: none; }
+#ages p span:last-child { transform: translateX(-100%); }
+#legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 18px; list-style: none; font-size: 12px; color: #c9d3dd; text-shadow: 0 0 4px #000, 0 1px 2px #000; pointer-events: none; }
+#legend li::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--dot); vertical-align: 0.5px; }
+
+/* 直接打开单个视图时 */
+#solo { position: absolute; left: 16px; top: 14px; z-index: 6; pointer-events: none; text-shadow: 0 0 8px #000; }
+#solo a { pointer-events: auto; font-size: 13px; text-decoration: none; }
+#solo h1 { font-size: 24px; line-height: 1.35; font-weight: 600; }
+#solo p { color: #c9d3dd; }
+#solo-targets { position: absolute; left: 12px; right: 12px; bottom: 34px; z-index: 6; display: flex; justify-content: safe center; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+#solo-targets button { height: 30px; padding: 0 13px; border-radius: 15px; font-size: 13px; white-space: nowrap; flex: none; color: #cfd8e1; background: var(--panel); border: 1px solid var(--line); }
+#solo-targets button:hover { border-color: var(--accent); color: #fff; }
+#solo-source { position: absolute; left: 12px; right: 12px; bottom: 9px; z-index: 6; text-align: center; font-size: 12px; color: var(--muted); pointer-events: none; }
+body:not(.embed) #hud { bottom: 76px; }
+body:not(.embed) #card { position: absolute; right: 16px; top: 16px; width: var(--side, 276px); max-height: calc(100% - 140px); overflow-y: auto; z-index: 7; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; backdrop-filter: blur(14px); }
+
+@media (max-width: 860px) {
+  body.has-card #hud { visibility: hidden; } /* 资料卡会盖住它一半 */
+  #time { flex-wrap: wrap; gap: 6px; }
+  #hud button { padding: 0 9px; }
+  #solo-source { bottom: 6px; font-size: 11px; line-height: 14px; max-height: 28px; overflow: hidden; }
+  #solo-targets { bottom: 42px; }
+  body:not(.embed) #hud { bottom: 82px; }
+  body:not(.embed) #card { left: 10px; right: 10px; top: auto; bottom: 122px; width: auto; max-height: 45%; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

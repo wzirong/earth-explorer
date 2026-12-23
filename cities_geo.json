@@ -155,8 +155,8 @@
    "gb_code": "1401"
   },
   "大同": {
-   "lat": 32.62082,
-   "lon": 117.06319,
+   "lat": 40.09361,
+   "lon": 113.29139,
    "pinyin": "Datong",
    "en_name": "Datong",
    "country_zh": "中国",
@@ -203,8 +203,8 @@
    "gb_code": "1407"
   },
   "运城": {
-   "lat": 35.59833,
-   "lon": 115.93472,
+   "lat": 35.02306,
+   "lon": 110.99278,
    "pinyin": "Yuncheng",
    "en_name": "Yuncheng",
    "country_zh": "中国",
@@ -379,8 +379,8 @@
    "gb_code": "2106"
   },
   "锦州": {
-   "lat": 39.1,
-   "lon": 121.71667,
+   "lat": 41.10778,
+   "lon": 121.14167,
    "pinyin": "Jinzhou",
    "en_name": "Jinzhou",
    "country_zh": "中国",
@@ -403,8 +403,8 @@
    "gb_code": "2109"
   },
   "辽阳": {
-   "lat": 37.07977,
-   "lon": 113.33986,
+   "lat": 41.27194,
+   "lon": 123.17306,
    "pinyin": "Liaoyang",
    "en_name": "Liaoyang",
    "country_zh": "中国",
@@ -491,8 +491,8 @@
    "gb_code": "2206"
   },
   "松原": {
-   "lat": 27.62167,
-   "lon": 119.05917,
+   "lat": 45.12902,
+   "lon": 124.82769,
    "pinyin": "Songyuan",
    "en_name": "Songyuan",
    "country_zh": "中国",
@@ -563,8 +563,8 @@
    "gb_code": "2306"
   },
   "伊春": {
-   "lat": 27.83333,
-   "lon": 114.4,
+   "lat": 47.72143,
+   "lon": 128.87529,
    "pinyin": "Yichun",
    "en_name": "Yichun",
    "country_zh": "中国",
@@ -651,8 +651,8 @@
    "gb_code": "3204"
   },
   "苏州": {
-   "lat": 33.63611,
-   "lon": 116.97889,
+   "lat": 31.30408,
+   "lon": 120.59538,
    "pinyin": "Suzhou",
    "en_name": "Suzhou",
    "country_zh": "中国",
@@ -683,8 +683,8 @@
    "gb_code": "3208"
   },
   "盐城": {
-   "lat": 33.59782,
-   "lon": 114.00938,
+   "lat": 33.3575,
+   "lon": 120.1573,
    "pinyin": "Yancheng",
    "en_name": "Yancheng",
    "country_zh": "中国",
@@ -771,16 +771,16 @@
    "gb_code": "3306"
   },
   "金华": {
-   "lat": 26.538,
-   "lon": 99.91715,
+   "lat": 29.10678,
+   "lon": 119.64421,
    "pinyin": "Jinhua",
    "en_name": "Jinhua",
    "country_zh": "中国",
    "gb_code": "3307"
   },
   "衢州": {
-   "lat": 36.77414,
-   "lon": 114.95044,
+   "lat": 28.95944,
+   "lon": 118.86861,
    "pinyin": "Quzhou",
    "en_name": "Quzhou",
    "country_zh": "中国",
@@ -795,8 +795,8 @@
    "gb_code": "3309"
   },
   "台州": {
-   "lat": 32.49069,
-   "lon": 119.90812,
+   "lat": 28.66266,
+   "lon": 121.43312,
    "pinyin": "Taizhou",
    "en_name": "Taizhou",
    "country_zh": "中国",
@@ -939,8 +939,8 @@
    "gb_code": "3418"
   },
   "福州": {
-   "lat": 27.95999,
-   "lon": 116.33333,
+   "lat": 26.06139,
+   "lon": 119.30611,
    "pinyin": "Fuzhou",
    "en_name": "Fuzhou",
    "country_zh": "中国",
@@ -971,8 +971,8 @@
    "gb_code": "3504"
   },
   "泉州": {
-   "lat": 25.93545,
-   "lon": 111.06752,
+   "lat": 24.91389,
+   "lon": 118.58583,
    "pinyin": "Quanzhou",
    "en_name": "Quanzhou",
    "country_zh": "中国",
@@ -987,8 +987,8 @@
    "gb_code": "3506"
   },
   "南平": {
-   "lat": 29.08639,
-   "lon": 106.98722,
+   "lat": 26.645,
+   "lon": 118.17361,
    "pinyin": "Nanping",
    "en_name": "Nanping",
    "country_zh": "中国",
@@ -1027,8 +1027,8 @@
    "gb_code": "3602"
   },
   "萍乡": {
-   "lat": 35.2079,
-   "lon": 105.25058,
+   "lat": 27.61672,
+   "lon": 113.85353,
    "pinyin": "Pingxiang",
    "en_name": "Pingxiang",
    "country_zh": "中国",
@@ -1291,8 +1291,8 @@
    "gb_code": "4108"
   },
   "濮阳": {
-   "lat": 29.45679,
-   "lon": 119.88872,
+   "lat": 35.75641,
+   "lon": 115.04363,
    "pinyin": "Puyang",
    "en_name": "Puyang",
    "country_zh": "中国",
@@ -1307,8 +1307,8 @@
    "gb_code": "4110"
   },
   "漯河": {
-   "lat": 52.32148,
-   "lon": 124.69761,
+   "lat": 33.57424,
+   "lon": 114.03261,
    "pinyin": "Tahe",
    "en_name": "Tahe",
    "country_zh": "中国",
@@ -1435,8 +1435,8 @@
    "gb_code": "4210"
   },
   "黄冈": {
-   "lat": 23.67704,
-   "lon": 116.99961,
+   "lat": 30.45143,
+   "lon": 114.87035,
    "pinyin": "Huanggang",
    "en_name": "Huanggang",
    "country_zh": "中国",
@@ -1467,8 +1467,8 @@
    "gb_code": "4228"
   },
   "长沙": {
-   "lat": 22.38124,
-   "lon": 112.68492,
+   "lat": 28.19874,
+   "lon": 112.97087,
    "pinyin": "Changsha",
    "en_name": "Changsha",
    "country_zh": "中国",
@@ -1507,8 +1507,8 @@
    "gb_code": "4305"
   },
   "岳阳": {
-   "lat": 36.2896,
-   "lon": 111.91454,
+   "lat": 29.37455,
+   "lon": 113.09481,
    "pinyin": "Yueyang",
    "en_name": "Yueyang",
    "country_zh": "中国",
@@ -1531,8 +1531,8 @@
    "gb_code": "4308"
   },
   "益阳": {
-   "lat": 34.51711,
-   "lon": 112.18713,
+   "lat": 28.56938,
+   "lon": 112.34733,
    "pinyin": "Yiyang",
    "en_name": "Yiyang",
    "country_zh": "中国",
@@ -1699,24 +1699,24 @@
    "gb_code": "4417"
   },
   "清远": {
-   "lat": 35.13674,
-   "lon": 104.2221,
+   "lat": 23.7,
+   "lon": 113.03333,
    "pinyin": "Qingyuan",
    "en_name": "Qingyuan",
    "country_zh": "中国",
    "gb_code": "4418"
   },
   "东莞": {
-   "lat": 39.01732,
-   "lon": 111.12674,
+   "lat": 23.01797,
+   "lon": 113.74866,
    "pinyin": "Dongguan",
    "en_name": "Dongguan",
    "country_zh": "中国",
    "gb_code": "4419"
   },
   "中山": {
-   "lat": 24.52913,
-   "lon": 111.29704,
+   "lat": 22.52306,
+   "lon": 113.37912,
    "pinyin": "Zhongshan",
    "en_name": "Zhongshan",
    "country_zh": "中国",
@@ -1859,8 +1859,8 @@
    "gb_code": "4514"
   },
   "海口": {
-   "lat": 24.77985,
-   "lon": 102.57548,
+   "lat": 20.03421,
+   "lon": 110.34651,
    "pinyin": "Haikou",
    "en_name": "Haikou",
    "country_zh": "中国",
@@ -1979,8 +1979,8 @@
    "gb_code": "5113"
   },
   "眉山": {
-   "lat": 31.72913,
-   "lon": 115.91241,
+   "lat": 30.04392,
+   "lon": 103.83696,
    "pinyin": "Meishan",
    "en_name": "Meishan",
    "country_zh": "中国",
@@ -2003,8 +2003,8 @@
    "gb_code": "5116"
   },
   "达州": {
-   "lat": 30.87887,
-   "lon": 108.49841,
+   "lat": 31.2106,
+   "lon": 107.46308,
    "pinyin": "Dazhou",
    "en_name": "Dazhou",
    "country_zh": "中国",
@@ -2051,8 +2051,8 @@
    "gb_code": "5133"
   },
   "凉山": {
-   "lat": 35.80259,
-   "lon": 116.09743,
+   "lat": 27.89642,
+   "lon": 102.26341,
    "pinyin": "Liangshan",
    "en_name": "Liangshan",
    "country_zh": "中国",
@@ -2171,8 +2171,8 @@
    "gb_code": "5306"
   },
   "丽江": {
-   "lat": 23.5711,
-   "lon": 102.00417,
+   "lat": 26.86879,
+   "lon": 100.22072,
    "pinyin": "Lijiang",
    "en_name": "Lijiang",
    "country_zh": "中国",
@@ -2203,8 +2203,8 @@
    "gb_code": "5323"
   },
   "红河": {
-   "lat": 36.40278,
-   "lon": 118.91806,
+   "lat": 23.36779,
+   "lon": 103.38212,
    "pinyin": "Honghe",
    "en_name": "Honghe",
    "country_zh": "中国",
@@ -2227,8 +2227,8 @@
    "gb_code": "5328"
   },
   "大理": {
-   "lat": 34.79586,
-   "lon": 109.93895,
+   "lat": 25.58474,
+   "lon": 100.21229,
    "pinyin": "Dali",
    "en_name": "Dali",
    "country_zh": "中国",
@@ -2259,8 +2259,8 @@
    "gb_code": "5334"
   },
   "拉萨": {
-   "lat": 46.61783,
-   "lon": 10.69777,
+   "lat": 29.65,
+   "lon": 91.1,
    "pinyin": "Lasa",
    "en_name": "Lasa",
    "country_zh": "中国",
@@ -2307,8 +2307,8 @@
    "gb_code": "5406"
   },
   "阿里": {
-   "lat": 28.5161,
-   "lon": 77.30993,
+   "lat": 32.50124,
+   "lon": 80.09758,
    "pinyin": "Ali",
    "en_name": "Ali",
    "country_zh": "中国",
@@ -2323,8 +2323,8 @@
    "gb_code": "6101"
   },
   "铜川": {
-   "lat": 31.09407,
-   "lon": 105.08731,
+   "lat": 34.8988,
+   "lon": 108.95056,
    "pinyin": "Tongchuan",
    "en_name": "Tongchuan",
    "country_zh": "中国",
@@ -2371,8 +2371,8 @@
    "gb_code": "6107"
   },
   "榆林": {
-   "lat": 22.6305,
-   "lon": 110.14686,
+   "lat": 38.29181,
+   "lon": 109.73753,
    "pinyin": "Yulin",
    "en_name": "Yulin",
    "country_zh": "中国",
@@ -2467,8 +2467,8 @@
    "gb_code": "6209"
   },
   "庆阳": {
-   "lat": 36.20712,
-   "lon": 113.41721,
+   "lat": 35.70976,
+   "lon": 107.64455,
    "pinyin": "Qingyang",
    "en_name": "Qingyang",
    "country_zh": "中国",
@@ -2483,8 +2483,8 @@
    "gb_code": "6211"
   },
   "陇南": {
-   "lat": 24.90478,
-   "lon": 114.79735,
+   "lat": 33.39791,
+   "lon": 104.91703,
    "pinyin": "Longnan",
    "en_name": "Longnan",
    "country_zh": "中国",
@@ -2499,8 +2499,8 @@
    "gb_code": "6229"
   },
   "甘南": {
-   "lat": 47.92038,
-   "lon": 123.50046,
+   "lat": 34.98556,
+   "lon": 102.90944,
    "pinyin": "Gannan",
    "en_name": "Gannan",
    "country_zh": "中国",
@@ -2783,8 +2783,8 @@
    "country_zh": "荷兰"
   },
   "Tenerife": {
-   "lat": 9.90093,
-   "lon": -74.85985,
+   "lat": 28.46824,
+   "lon": -16.25462,
    "en_name": "Tenerife",
    "country_zh": "西班牙"
   },
@@ -2861,8 +2861,8 @@
    "country_zh": "越南"
   },
   "Madeira": {
-   "lat": 39.19089,
-   "lon": -84.36355,
+   "lat": 32.66568,
+   "lon": -16.92547,
    "en_name": "Madeira",
    "country_zh": "葡萄牙"
   },
@@ -3179,8 +3179,8 @@
    "country_zh": "以色列"
   },
   "San Diego": {
-   "lat": 27.76391,
-   "lon": -98.2389,
+   "lat": 32.71571,
+   "lon": -117.16472,
    "en_name": "San Diego",
    "country_zh": "美国"
   },
@@ -3233,8 +3233,8 @@
    "country_zh": "墨西哥"
   },
   "Montevideo": {
-   "lat": -6.61825,
-   "lon": -77.82315,
+   "lat": -34.90328,
+   "lon": -56.18816,
    "en_name": "Montevideo",
    "country_zh": "Uruguay"
   },
@@ -3245,8 +3245,8 @@
    "country_zh": "巴西"
   },
   "Crete": {
-   "lat": 41.44448,
-   "lon": -87.63143,
+   "lat": 35.32787,
+   "lon": 25.14341,
    "en_name": "Crete",
    "country_zh": "希腊"
   },
@@ -3329,8 +3329,8 @@
    "country_zh": "哥伦比亚"
   },
   "San José": {
-   "lat": -27.76916,
-   "lon": -55.78033,
+   "lat": 9.93388,
+   "lon": -84.08489,
    "en_name": "San José",
    "country_zh": "Costa Rica"
   },
@@ -3395,8 +3395,8 @@
    "country_zh": "斯洛文尼亚"
   },
   "Denver": {
-   "lat": 35.53125,
-   "lon": -81.0298,
+   "lat": 39.73915,
+   "lon": -104.9847,
    "en_name": "Denver",
    "country_zh": "美国"
   },
@@ -3497,8 +3497,8 @@
    "country_zh": "澳大利亚"
   },
   "Boston": {
-   "lat": 30.79186,
-   "lon": -83.78989,
+   "lat": 42.35843,
+   "lon": -71.05977,
    "en_name": "Boston",
    "country_zh": "美国"
   },
@@ -3527,8 +3527,8 @@
    "country_zh": "韩国"
   },
   "Portland": {
-   "lat": 36.58171,
-   "lon": -86.51638,
+   "lat": 45.52345,
+   "lon": -122.67621,
    "en_name": "Portland",
    "country_zh": "美国"
   },
@@ -3653,8 +3653,8 @@
    "country_zh": "塞尔维亚"
   },
   "Nashville": {
-   "lat": 33.94567,
-   "lon": -93.84713,
+   "lat": 36.16589,
+   "lon": -86.78444,
    "en_name": "Nashville",
    "country_zh": "美国"
   },
@@ -3713,8 +3713,8 @@
    "country_zh": "巴西"
   },
   "Rhodes": {
-   "lat": -33.82663,
-   "lon": 151.0881,
+   "lat": 36.43556,
+   "lon": 28.22199,
    "en_name": "Rhodes",
    "country_zh": "希腊"
   },
@@ -3761,8 +3761,8 @@
    "country_zh": "中国"
   },
   "Santo Domingo": {
-   "lat": -33.63615,
-   "lon": -71.62723,
+   "lat": 18.47186,
+   "lon": -69.89232,
    "en_name": "Santo Domingo",
    "country_zh": "多米尼加"
   },
@@ -3797,8 +3797,8 @@
    "country_zh": "摩洛哥"
   },
   "Cusco": {
-   "lat": -7.25556,
-   "lon": -76.47555,
+   "lat": -13.53188,
+   "lon": -71.96701,
    "en_name": "Cusco",
    "country_zh": "秘鲁"
   },
@@ -3875,8 +3875,8 @@
    "country_zh": "沙特阿拉伯"
   },
   "Asunción": {
-   "lat": -1.66494,
-   "lon": -79.03916,
+   "lat": -25.28646,
+   "lon": -57.647,
    "en_name": "Asunción",
    "country_zh": "Paraguay"
   },
