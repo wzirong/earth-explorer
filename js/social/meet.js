@@ -139,6 +139,7 @@ function enterPlaza() {
   else { Object.assign(plaza.view, { range: 2400, pitch: 0.3 }); plaza.touch(); }
   shareLocation();
   link.open();
+  setTimeout(paintHere, 121000);
   paintHere();
 }
 
@@ -213,7 +214,7 @@ function paintHere() {
   const { state } = link, near = [...plaza.people.values()].filter((person) => metresBetween(person, plaza.me) < 6e4).length;
   $('#link-state').textContent = {
     connecting: '正在连接广场…', lost: '连接断了，正在重连…', ended: '已离开广场，刷新页面可以回来',
-    solo: '没连上广场服务器，现在只有你一个人',
+    solo: link.waking ? '服务器正在醒来，要一分钟左右，先自己逛逛' : '没连上广场服务器，现在只有你一个人',
     online: `${plaza.people.size + 1} 人在线${near ? `，${near} 人在附近` : ''}`,
   }[state];
   $('#link-state').classList.toggle('warn', state !== 'online');
@@ -432,7 +433,7 @@ async function boot() {
   });
   plaza.relationOf = relationOf;
   earth.insets = () => ({ left: 8, top: 110, right: innerWidth - 8, bottom: innerHeight - 90, blocked: plaza.covered });
-  link = createLink(serverUrl($('meta[name="meet-server"]').content, window.location), {
+  link = createLink(serverUrl({ url: $('meta[name="meet-server"]').content, page: $('meta[name="meet-server"]').dataset.page }, window.location), {
     hello: () => ({ name: profile.name, look: profile.look, at: { lat: plaza.me.lat, lon: plaza.me.lon }, location: location() }),
     on: receive, onState: () => { paintHere(); refresh(); },
   });

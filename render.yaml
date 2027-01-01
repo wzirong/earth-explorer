@@ -1,0 +1,19 @@
+# 在 Render 上一键部署地球广场的服务器: https://render.com/deploy?repo=https://github.com/wzirong/earth-explorer
+services:
+  - type: web
+    name: earth-plaza-wzirong
+    runtime: node
+    region: singapore
+    plan: free # 没人时会睡着, 睡着后账号、好友、留言都会清空。要一直保存: 换成付费的, 再打开下面的 disk 和 DATA_DIR
+    buildCommand: npm ci --omit=dev --prefix server
+    startCommand: node server/index.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # - key: DATA_DIR
+      #   value: /data
+    # disk:
+    #   name: plaza
+    #   mountPath: /data
+    #   sizeGB: 1
