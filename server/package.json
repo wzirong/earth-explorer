@@ -1,0 +1,16 @@
+{
+  "name": "earth-explorer-server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "地球广场的实时服务器",
+  "type": "module",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

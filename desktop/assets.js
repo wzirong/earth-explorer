@@ -28,11 +28,11 @@ const CONTENT_TYPES = {
 
 /**
  * 每个页面的安全策略。能连的外网只有这几家: NASA GIBS 和 EOX (卫星影像)、AWS 公开数据 (地形)、citycost.cn (生活成本)、NOAA (太阳黑子)。
- * Cesium 自带的代码启动时要把字符串当代码执行, 只给用到它的地球页面开这个口子
+ * Cesium 自带的代码启动时要把字符串当代码执行, 只给用到它的两个页面 (地球、地球广场) 开这个口子
  */
 const contentSecurityPolicy = (file) => [
   "default-src 'self'",
-  `script-src 'self' blob: 'wasm-unsafe-eval'${path.basename(file) === 'index.html' ? " 'unsafe-eval'" : ''}`,
+  `script-src 'self' blob: 'wasm-unsafe-eval'${['index.html', 'meet.html'].includes(path.basename(file)) ? " 'unsafe-eval'" : ''}`,
   "worker-src 'self' blob:",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://gibs.earthdata.nasa.gov https://tiles.maps.eox.at https://elevation-tiles-prod.s3.amazonaws.com",
