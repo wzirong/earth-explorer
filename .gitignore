@@ -37,3 +37,6 @@ data/countries.geojson        # 动态下载使用 fetcdn
 /tmp/
 *.tmp
 *.bak
+
+# 地球广场服务器的数据库
+server/data/

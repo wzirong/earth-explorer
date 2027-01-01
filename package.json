@@ -46,6 +46,7 @@
       "preload.js",
       "desktop/**/*",
       "index.html",
+      "meet.html",
       "*-view.html",
       "favicon.png",
       "three.min.js",

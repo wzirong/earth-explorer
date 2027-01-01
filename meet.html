@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <title>地球广场 - 在真实的三维地球上见面</title>
+  <meta name="description" content="带着自己的小人走上真实的三维地球：看看大家在哪儿，走到 TA 身边打个招呼，把想说的话留在一座山上。">
+  <!-- 服务器和网页不在同一个地址时, 在 content 里写上, 例如 wss://example.com/ws -->
+  <meta name="meet-server" content="">
+  <meta name="theme-color" content="#05060a">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/meet.css">
+</head>
+<body class="lobby">
+  <main id="stage"><div id="earth" class="view active" role="application" aria-label="三维地球"></div></main>
+
+  <header id="topbar">
+    <a id="home" href="index.html" title="去逛宇宙" aria-label="去逛宇宙"></a>
+    <div id="search" role="search">
+      <input id="search-input" type="search" placeholder="想去哪儿？城市、山川…" aria-label="搜索城市和风景" autocomplete="off" spellcheck="false"
+        role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list">
+      <ul id="search-results" role="listbox" hidden></ul>
+    </div>
+    <button id="stroll" type="button">随便逛逛</button>
+  </header>
+
+  <section id="here" aria-live="polite"><b id="here-name"></b><span id="link-state"></span></section>
+
+  <div id="stick" aria-hidden="true"><i></i></div>
+  <div id="actions">
+    <button id="overview" type="button">看整个地球</button>
+    <button id="go-home" type="button">回我的定位</button>
+    <div id="emotes" role="group" aria-label="动作">
+      <button type="button" data-emote="wave" aria-label="挥手">👋</button>
+      <button type="button" data-emote="dance" aria-label="跳舞">🕺</button>
+      <button type="button" data-emote="jump" aria-label="跳起来">🎉</button>
+      <button type="button" data-emote="heart" aria-label="比心">❤️</button>
+    </div>
+  </div>
+
+  <nav id="tabs" aria-label="面板">
+    <button type="button" data-tab="people">大家</button>
+    <button type="button" data-tab="chat">聊天</button>
+    <button type="button" data-tab="posts">留言</button>
+    <button type="button" data-tab="me">我</button>
+  </nav>
+  <section id="sheet" hidden aria-live="polite">
+    <header><h2 id="sheet-title"></h2><button id="sheet-close" type="button" aria-label="关闭">×</button></header>
+    <div id="sheet-body"></div>
+  </section>
+
+  <p id="credits"><a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless by EOX（含经过处理的 Copernicus Sentinel 2016 数据）</a> · 影像 NASA GIBS · 地形 AWS Terrain Tiles</p>
+
+  <div id="notice" role="status" hidden></div>
+  <form id="door" hidden>
+    <h1>地球广场</h1>
+    <p>带着你的小人，走上真实的地球。</p>
+    <div id="door-fields"></div>
+    <button class="primary" type="submit">进入</button>
+  </form>
+  <div id="loading" role="status"><p>正在加载地球…</p></div>
+
+  <noscript><p class="fatal">地球广场需要开启 JavaScript。</p></noscript>
+  <script src="js/startup.js"></script>
+  <script src="cesium/Cesium.js"></script>
+  <script type="module" src="js/social/meet.js"></script>
+</body>
+</html>

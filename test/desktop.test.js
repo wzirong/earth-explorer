@@ -11,8 +11,8 @@ const { contentSecurityPolicy, contentType, isExternalWebLink, resolveAsset, sta
 const { menuTemplate } = require('../desktop/menu.js');
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (file) => readFileSync(path.join(ROOT, file), 'utf8');
-const pages = readdirSync(ROOT).filter((name) => name === 'index.html' || name.endsWith('-view.html'));
-const sources = ['js', 'js/views', 'css'].flatMap((dir) => readdirSync(path.join(ROOT, dir)).filter((name) => /\.(js|css)$/.test(name)).map((name) => `${dir}/${name}`));
+const pages = readdirSync(ROOT).filter((name) => ['index.html', 'meet.html'].includes(name) || name.endsWith('-view.html'));
+const sources = ['js', 'js/views', 'js/social', 'css'].flatMap((dir) => readdirSync(path.join(ROOT, dir)).filter((name) => /\.(js|css)$/.test(name)).map((name) => `${dir}/${name}`));
 const { build, dependencies } = JSON.parse(read('package.json'));
 
 /** electron-builder 的 files 规则里用到的那几种写法 */
@@ -72,11 +72,11 @@ test('菜单: 全是中文, 七个尺度都能去', () => {
 });
 
 test('安全策略不许内联脚本, 页面里也确实没有', () => {
-  assert.equal(pages.length, 7);
+  assert.equal(pages.length, 8);
   for (const page of pages) {
     const scripts = contentSecurityPolicy(`/app/${page}`).split('; ').find((rule) => rule.startsWith('script-src'));
     assert.ok(!/unsafe-inline|https?:/.test(scripts), page);
-    assert.equal(scripts.includes("'unsafe-eval'"), page === 'index.html', `${page}: 只有 Cesium 需要`);
+    assert.equal(scripts.includes("'unsafe-eval'"), ['index.html', 'meet.html'].includes(page), `${page}: 只有 Cesium 需要`);
     const html = read(page);
     for (const [tag, inside] of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)) if (!/type="application\/ld\+json"/.test(tag)) assert.equal(inside.trim(), '', `${page} 有内联脚本`);
     assert.ok(!/\son\w+\s*=\s*["']/.test(html), `${page} 有内联事件`);
