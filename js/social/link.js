@@ -1,11 +1,14 @@
 // 和广场服务器的连接。连不上 (例如放在 GitHub Pages 上, 没有服务器) 就先单人逛, 后台隔一阵再试
 import { LIMITS, cleanText } from './rules.js';
 
-const PATIENCE = 6000; // 第一次连接最多等这么久
+const PATIENCE = 6000;   // 第一次连接等这么久还没通, 就先单人逛
+const GIVE_UP = 90000;   // 免费的服务器没人时会睡着, 叫醒它要一分钟左右, 所以连接先不掐断
+const HEARTBEAT = 60000; // 大家都站着不动时也让服务器知道还有人, 不要睡过去
 
-/** 服务器在哪: 页面里写了就用写的, 否则就是发来这个页面的那台 */
-export function serverUrl(meta, { protocol, host }) {
-  if (meta) return meta;
+/** 服务器在哪。页面放在 page 这个网址上时用写好的 url; 放在别处 (自己电脑、服务器自己发的网页) 就是发来页面的那台 */
+export function serverUrl({ url, page }, { protocol, host }) {
+  if (url && (!page || page === host)) return url;
+  if (host.endsWith('.github.io')) return null; // 那里只能放网页
   return /^https?:$/.test(protocol) ? `${protocol === 'https:' ? 'wss' : 'ws'}://${host}/ws` : null;
 }
 
@@ -18,6 +21,7 @@ export const shelf = {
 /** hello(): 进场时要报上的名字、形象、位置; on(消息); onState('connecting' | 'online' | 'solo' | 'lost' | 'ended') */
 export function createLink(url, { hello, on, onState }) {
   const keyName = `meet-key:${url}`; // 每台服务器一把钥匙, 不会把这家的拿给那家看
+  let opened = 0;
   let socket = null, state = 'connecting', attempts = 0, retry = 0, ended = false, solo = null;
   const become = (next) => { if (state !== next) { state = next; onState(next); } };
 
@@ -30,7 +34,8 @@ export function createLink(url, { hello, on, onState }) {
   function connect() {
     if (ended) return;
     const line = socket = new WebSocket(url);
-    const patience = setTimeout(() => { if (line.readyState === WebSocket.CONNECTING) line.close(); }, PATIENCE);
+    const patience = setTimeout(() => { if (state === 'connecting') goSolo(); }, PATIENCE);
+    const giveUp = setTimeout(() => { if (line.readyState === WebSocket.CONNECTING) line.close(); }, GIVE_UP);
     line.onopen = () => line.send(JSON.stringify({ type: 'hello', token: shelf.get(keyName) ?? undefined, ...hello() }));
     line.onmessage = ({ data }) => {
       let message;
@@ -53,13 +58,16 @@ export function createLink(url, { hello, on, onState }) {
     };
     line.onclose = () => {
       clearTimeout(patience);
+      clearTimeout(giveUp);
       if (line !== socket) return;
       if (ended) { become('ended'); return; }
       if (state === 'online') become('lost');
       if (state === 'connecting') goSolo();
-      retry = setTimeout(connect, Math.min(60000, 1000 * 2 ** attempts++) * (0.7 + 0.6 * Math.random()));
+      retry = setTimeout(connect, Math.min(attempts < 12 ? 8000 : 60000, 1000 * 2 ** attempts++) * (0.7 + 0.6 * Math.random()));
     };
   }
+
+  setInterval(() => { if (state === 'online' && socket.readyState === WebSocket.OPEN) socket.send('{"type":"here"}'); }, HEARTBEAT);
 
   // 手机从后台回来: 不等计时, 马上重连
   document.addEventListener('visibilitychange', () => {
@@ -69,8 +77,10 @@ export function createLink(url, { hello, on, onState }) {
   });
 
   return {
-    open() { if (url) connect(); else goSolo(); },
+    open() { opened = performance.now(); if (url) connect(); else goSolo(); },
     get state() { return state; },
+    /** 刚来一两分钟、服务器可能正在醒 */
+    get waking() { return Boolean(url) && performance.now() - opened < 120000; },
     /** 送出去了返回 true */
     send(type, rest = {}) {
       if (state === 'solo') { solo.receive({ type, ...rest }); return true; }

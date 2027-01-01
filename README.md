@@ -79,7 +79,15 @@
 
 小人站在哪是公开的，和定位是两回事：进场时从“大概位置”附近出发，不会落在你真正的坐标上。
 
-GitHub Pages 上只有网页、没有服务器，所以在那里是单人模式：能逛、能留言（存在自己的浏览器里），看不到别人。要多人在线，得把服务器跑起来：
+网页放在 GitHub Pages，实时服务器放在 [Render](https://render.com)（配置在 `render.yaml`）：
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/wzirong/earth-explorer)
+
+- 免费档：15 分钟没人就会睡着，下一个人来时要等一分钟左右；**睡着、重启、更新以后，账号、好友、留言都会清空**
+- 要一直保存：在 `render.yaml` 里换成付费的 plan，再打开 `disk` 和 `DATA_DIR`
+- 部署后的地址如果不是 `earth-plaza-wzirong.onrender.com`，把 `meet.html` 里 `meet-server` 的 `content` 改成实际的；自己 fork 的，`data-page` 也要改
+
+连不上服务器时是单人模式：能逛、能留言（存在自己的浏览器里），看不到别人。在自己电脑上跑：
 
 ```bash
 cd server && npm install && npm start     # 需要 Node.js 22.13 以上
@@ -95,7 +103,6 @@ docker run -p 8765:8765 -v earth-data:/data earth-explorer
 
 - 放到公网上要有 HTTPS，不然手机浏览器不给定位。多数云平台会自动配好，平台要支持 WebSocket
 - `PORT` 是端口，`DATA_DIR` 是数据库放在哪。数据库是一个 SQLite 文件，要放在不会随重启清空的磁盘上
-- 网页继续放在 GitHub Pages、只把服务器放到别处也行：把服务器地址写进 `meet.html` 的 `<meta name="meet-server" content="wss://…/ws">`
 - 举报记在数据库的 `reports` 表里，目前没有后台页面
 - 现在只跑一个进程，同时在线上限 500 人
 
